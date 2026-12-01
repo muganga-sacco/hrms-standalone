@@ -19,12 +19,16 @@ frappe.listview_settings["Payslip Request"] = {
 		const prev = frappe.get_prev_route ? frappe.get_prev_route() : [];
 		const from_my_payslips =
 			prev && prev[0] === "Workspaces" && (prev[1] || "") === "My Payslips";
+		const acting = frappe.boot.hrms_acting || {};
 		const is_approver =
 			frappe.session.user === "Administrator" ||
 			frappe.user.has_role("HR Manager") ||
 			frappe.user.has_role("HR User") ||
 			frappe.user.has_role("DAF") ||
-			frappe.user.has_role("MD");
+			frappe.user.has_role("MD") ||
+			acting.hr ||
+			acting.daf ||
+			acting.md;
 
 		const self_employee = (callback) => {
 			frappe.call({

@@ -18,7 +18,11 @@ def user_has_hr_payroll_access(user: str | None = None) -> bool:
 		return False
 	if user == "Administrator":
 		return True
-	return bool(HR_PAYROLL_ROLES & set(frappe.get_roles(user)))
+	if HR_PAYROLL_ROLES & set(frappe.get_roles(user)):
+		return True
+	from hrms.payroll.payroll_import.acting_approver import user_is_acting_for_roles
+
+	return user_is_acting_for_roles(user, ("HR User", "HR Manager"))
 
 
 def user_can_see_all_payslip_requests(user: str | None = None) -> bool:
@@ -28,7 +32,12 @@ def user_can_see_all_payslip_requests(user: str | None = None) -> bool:
 		return False
 	if user == "Administrator":
 		return True
-	return bool(PAYSLIP_REQUEST_ALL_ROLES & set(frappe.get_roles(user)))
+	if PAYSLIP_REQUEST_ALL_ROLES & set(frappe.get_roles(user)):
+		return True
+	from hrms.payroll.payroll_import.acting_approver import session_acting_flags
+
+	flags = session_acting_flags(user)
+	return bool(flags.get("hr") or flags.get("daf") or flags.get("md"))
 
 
 def user_can_view_staff_payroll_dashboard(user: str | None = None) -> bool:
@@ -37,7 +46,12 @@ def user_can_view_staff_payroll_dashboard(user: str | None = None) -> bool:
 	user = user or frappe.session.user
 	if user == "Guest":
 		return False
-	return bool(PAYROLL_DASHBOARD_VIEW_ROLES & set(frappe.get_roles(user)))
+	if PAYROLL_DASHBOARD_VIEW_ROLES & set(frappe.get_roles(user)):
+		return True
+	from hrms.payroll.payroll_import.acting_approver import session_acting_flags
+
+	flags = session_acting_flags(user)
+	return bool(flags.get("daf") or flags.get("md"))
 
 
 def throw_if_not_hr_payroll(message: str | None = None) -> None:

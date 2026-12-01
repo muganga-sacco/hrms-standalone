@@ -22,6 +22,12 @@ from hrms.payroll.payroll_import.payroll_sheet_layout import (
 	resolve_payroll_logo_file_url,
 )
 
+def _generated_approval(company, month, sheet: str) -> dict:
+	from hrms.payroll.payroll_import.generated_payroll import generated_approval_state
+
+	return generated_approval_state(company, month, sheet)
+
+
 def _is_excel_total_row(record: dict) -> bool:
 	"""Excel TOTAL LUMPSUM / GRAND TOTAL lines imported as fake staff double the footer."""
 	blob = " ".join(
@@ -134,6 +140,38 @@ def get_payroll_dashboard_options() -> dict:
 	}
 
 
+def _variable_sheet_heading(records: list[dict], month, company: str | None) -> str:
+	"""Use Payroll Award remarks as the sheet title (not generic VARIABLE PAY)."""
+	if frappe.db.exists("DocType", "Payroll Award"):
+		filters = {"docstatus": 1, "payroll_month": month}
+		if company:
+			filters["company"] = company
+		awards = frappe.get_all(
+			"Payroll Award",
+			filters=filters,
+			fields=["remarks", "award_title", "award_type", "employee", "employee_number"],
+		)
+		employees = {str(r.get("employee") or "") for r in records}
+		ids = {str(r.get("employee_id_number") or "").strip() for r in records}
+		titles = []
+		for award in awards:
+			emp_ok = str(award.employee or "") in employees
+			id_ok = str(award.employee_number or "").strip() in ids
+			if not (emp_ok or id_ok):
+				continue
+			remarks = (award.remarks or award.award_title or "").strip()
+			if remarks:
+				titles.append(remarks.upper())
+			elif award.award_type:
+				titles.append(f"{award.award_type} {month.strftime('%B %Y')}".upper())
+		if titles:
+			return max(titles, key=len)
+	label = (records[0].get("payroll_period_label") or "").strip()
+	if label and not label.upper().startswith("VARIABLE PAY"):
+		return label.upper()
+	return f"VARIABLE PAY {month.strftime('%B %Y')}".upper()
+
+
 def _variable_group_key(record: dict) -> str:
 	upload = (record.get("payroll_excel_upload") or "").strip()
 	if upload:
@@ -154,6 +192,7 @@ def _variable_month_response(records: list[dict], month, company: str | None, re
 
 	return {
 		"layout": "variable",
+		"generated_approval": _generated_approval(company, month, "Variable"),
 		"signed_payrolls": _signed_payroll_files(company, month),
 		"payroll_sheet_type": "Variable",
 		"filters_applied": {
@@ -204,15 +243,13 @@ def _one_variable_sheet(records: list[dict], month, company: str | None) -> dict
 	if not totals["take_home"]:
 		totals["take_home"] = sum(flt(row.get("take_home")) for row in rows)
 
-	title_label = (records[0].get("payroll_period_label") or "").strip() or month.strftime("%B %Y")
+	title_label = _variable_sheet_heading(records, month, company)
 	payroll_excel_upload = records[0].get("payroll_excel_upload")
 	ensure_payroll_sheet_layout(payroll_excel_upload, allow_sync=False)
 	header = get_payroll_sheet_header(
 		company, title_label, payroll_excel_upload, payroll_sheet_type="Variable"
 	)
-	banner = _lumpsum_sheet_banner(payroll_excel_upload, records, title_label)
-	if banner:
-		header["title"] = banner
+	header["title"] = title_label
 	footer = get_payroll_sheet_footer(
 		company,
 		payroll_month=month,
@@ -237,6 +274,7 @@ def _one_variable_sheet(records: list[dict], month, company: str | None) -> dict
 
 	return {
 		**header,
+		"generated_approval": _generated_approval(company, month, "Variable"),
 		"payroll_excel_upload": payroll_excel_upload,
 		"payroll_period_label": title_label,
 		"grand_total_label": f"GRAND TOTAL_{month.strftime('%B').upper()} {month.year}",
@@ -491,6 +529,7 @@ def get_staff_payroll_dashboard(
 		"payroll_month": month.isoformat(),
 		"month_label": month.strftime("%B").upper(),
 		"grand_total_label": grand_total_label,
+		"generated_approval": _generated_approval(effective_company, month, effective_sheet_type),
 		"signed_payrolls": _signed_payroll_files(effective_company, month),
 		"currency": currency or "RWF",
 		"rows": rows,

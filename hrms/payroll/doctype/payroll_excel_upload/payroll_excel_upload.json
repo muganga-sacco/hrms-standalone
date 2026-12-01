@@ -14,6 +14,7 @@
   "payroll_month",
   "column_break_1",
   "status",
+  "payroll_source",
   "imported_records",
   "section_break_preview",
   "payroll_preview",
@@ -131,10 +132,19 @@
    "label": "Excel File"
   },
   {
+   "default": "Excel",
+   "fieldname": "payroll_source",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Source",
+   "options": "Excel\nGenerated",
+   "read_only": 1
+  },
+  {
    "fieldname": "payroll_file",
    "fieldtype": "Attach",
-   "label": "Payroll Excel File",
-   "reqd": 1
+   "label": "Payroll Excel File (optional)",
+   "description": "Not required. Generate from Employee data, or attach Excel as a fallback."
   },
   {
    "fieldname": "section_break_signoff",

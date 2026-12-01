@@ -212,23 +212,58 @@ frappe.ui.form.on("Payroll Excel Upload", {
 			return;
 		}
 
+		const acting = frappe.boot.hrms_acting || {};
 		const is_hr =
 			frappe.session.user === "Administrator" ||
 			frappe.user.has_role("HR Manager") ||
-			frappe.user.has_role("HR User");
-		const is_daf = frappe.session.user === "Administrator" || frappe.user.has_role("DAF");
-		const is_md = frappe.session.user === "Administrator" || frappe.user.has_role("MD");
+			frappe.user.has_role("HR User") ||
+			acting.hr;
+		const is_daf =
+			frappe.session.user === "Administrator" ||
+			frappe.user.has_role("DAF") ||
+			acting.daf;
+		const is_md =
+			frappe.session.user === "Administrator" ||
+			frappe.user.has_role("MD") ||
+			acting.md;
 		const can_edit_file = ["Draft", "Imported", "Failed", "Rejected"].includes(frm.doc.status || "Draft");
 		const upload_action = () => upload_payroll_file_via_api(frm);
 
-		if (frm.is_new() || !frm.doc.payroll_file) {
-			if (is_hr) {
-				frm.add_custom_button(__("Upload Excel File"), upload_action);
-			}
+		if (is_hr && frm.is_new()) {
+			frm.add_custom_button(__("Upload Excel File"), upload_action);
 			return;
 		}
 
 		if (is_hr && can_edit_file) {
+			frm.add_custom_button(__("Generate from Employee data"), () => {
+				const run = () => {
+					frappe.call({
+						method:
+							"hrms.payroll.doctype.payroll_excel_upload.payroll_excel_upload.generate_payroll_from_hr",
+						args: { docname: frm.doc.name },
+						freeze: true,
+						freeze_message: __("Generating payroll..."),
+						callback(r) {
+							if (!r.exc) {
+								frappe.show_alert({
+									message: __("Generated {0} record(s)", [r.message.imported]),
+									indicator: "green",
+								});
+								frm.reload_doc();
+							}
+						},
+					});
+				};
+				if (frm.is_dirty()) {
+					frm.save().then(run);
+				} else {
+					run();
+				}
+			}).addClass("btn-primary");
+			frm.add_custom_button(__("Upload Excel File"), upload_action);
+		}
+
+		if (is_hr && can_edit_file && frm.doc.payroll_file) {
 			frm.add_custom_button(__("Replace Excel File"), upload_action);
 			frm.add_custom_button(__("Refresh Logo & Signatures"), () => {
 				frappe.call({
@@ -270,6 +305,20 @@ frappe.ui.form.on("Payroll Excel Upload", {
 			});
 		}
 
+		if (frm.doc.imported_records && frm.doc.payroll_month && (is_hr || is_daf || is_md)) {
+			frm.add_custom_button(__("Export Excel"), () => {
+				const params = new URLSearchParams({ payroll_month: frm.doc.payroll_month });
+				if (frm.doc.company) {
+					params.set("company", frm.doc.company);
+				}
+				params.set("payroll_sheet_type", frm.doc.payroll_sheet_type || "Staff Payroll");
+				window.open(
+					`/api/method/hrms.payroll.doctype.imported_payroll_record.imported_payroll_record.download_payroll_month_excel?${params}`,
+					"_blank"
+				);
+			});
+		}
+
 		if (is_hr && frm.doc.status === "Imported") {
 			frm.add_custom_button(__("Send for Approval"), () => {
 				const run = () => {
@@ -281,7 +330,7 @@ frappe.ui.form.on("Payroll Excel Upload", {
 						callback(r) {
 							if (!r.exc) {
 								frappe.show_alert({
-									message: __("Sent to DAF. Confirm the Excel matches the signed payroll."),
+									message: __("Sent to DAF. Confirm the figures match the signed payroll."),
 									indicator: "blue",
 								});
 								frm.reload_doc();

@@ -1,7 +1,11 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # License: GNU General Public License v3. See license.txt
 
-"""A payroll month is open for payslip requests only after DAF and MD approve the Excel."""
+"""A payroll month is open for payslip requests only after DAF and MD approve it.
+
+Excel uploads are approved on the Payroll Excel Upload.
+Payroll generated from Employee data is approved on its own, without creating an upload.
+"""
 
 from __future__ import annotations
 
@@ -65,10 +69,33 @@ def throw_if_month_not_approved_for_payslips(payroll_month) -> None:
 		fields=["name", "payroll_sheet_type", "status"],
 		order_by="creation asc",
 	)
+	from hrms.payroll.payroll_import.generated_payroll import generated_sheets_blocking_payslips
+
 	staff = [row for row in uploads if (row.payroll_sheet_type or "Staff Payroll") == "Staff Payroll"]
+	approved_staff = [row for row in staff if row.status == "Approved"]
 	not_ready = [row for row in uploads if row.status != "Approved"]
-	if not uploads or not staff or not_ready:
-		frappe.throw(_("Payslips for {0} are not available.").format(label))
+	generated_blocked = generated_sheets_blocking_payslips(month)
+	generated_staff = _generated_staff_exists(month)
+	staff_ready = bool(approved_staff) or (generated_staff and "Staff Payroll" not in generated_blocked)
+	if not staff_ready or not_ready or generated_blocked:
+		frappe.throw(_("Payroll is not available for {0}.").format(label))
+
+
+def _generated_staff_exists(payroll_month) -> bool:
+	month = normalize_payroll_month(payroll_month)
+	if not month:
+		return False
+	return bool(
+		frappe.db.exists(
+			"Imported Payroll Record",
+			{
+				"payroll_month": month,
+				"docstatus": 1,
+				"payroll_sheet_type": "Staff Payroll",
+				"payroll_excel_upload": ["is", "not set"],
+			},
+		)
+	)
 
 
 def _months_between(start, end) -> list[date]:

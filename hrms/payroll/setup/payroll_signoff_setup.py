@@ -74,7 +74,7 @@ def ensure_payroll_signoff():
 			"User": [
 				{
 					"fieldname": "payroll_signoff_section",
-					"label": "Payroll Sign-off",
+					"label": "Signature",
 					"fieldtype": "Section Break",
 					"insert_after": "bio",
 					"collapsible": 1,

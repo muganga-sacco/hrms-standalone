@@ -41,12 +41,14 @@ app_include_css = "hrms.bundle.css"
 # include js in doctype views
 doctype_js = {
 	"Employee": "payroll/payroll_import/employee_payroll_id.js",
+	"Payroll Award": "payroll/doctype/payroll_award/payroll_award.js",
 	"Imported Payroll Record": "payroll/doctype/imported_payroll_record/imported_payroll_record_api.js",
 	"Payroll Excel Upload": "payroll/page/staff_payroll_dashboard/staff_payroll_dashboard.js",
 }
 doctype_list_js = {
 	"Payslip Request": "payroll/doctype/payslip_request/payslip_request_list.js",
 	"Payroll Excel Upload": "payroll/doctype/payroll_excel_upload/payroll_excel_upload_list.js",
+	"Employee": "payroll/payroll_import/employee_payroll_list.js",
 }
 permission_query_conditions = {
 	"Payslip Request": "hrms.payroll.doctype.payslip_request.payslip_request.get_permission_query_conditions",
@@ -102,6 +104,7 @@ after_migrate = [
 	"hrms.payroll.setup.ensure_payroll_dashboard_permissions.ensure_payroll_dashboard_permissions",
 	"hrms.payroll.payroll_import.employee_id_setup.ensure_employee_id_field",
 	"hrms.payroll.setup.payroll_signoff_setup.ensure_payroll_signoff",
+	"hrms.payroll.setup.ensure_muganga_payroll_setup.ensure_muganga_payroll_setup",
 ]
 
 # Uninstallation

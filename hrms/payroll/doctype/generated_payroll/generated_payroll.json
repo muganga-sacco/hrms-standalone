@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "hash",
+ "creation": "2026-12-01 16:40:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "payroll_month",
+  "payroll_sheet_type",
+  "status",
+  "section_approval",
+  "submitted_by",
+  "submitted_on",
+  "column_break_approval",
+  "daf_approved_by",
+  "daf_approved_on",
+  "md_approved_by",
+  "md_approved_on",
+  "rejection_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payroll_month",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Payroll Month",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payroll_sheet_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Sheet Type",
+   "options": "Staff Payroll\nLumpsum\nVariable",
+   "reqd": 1
+  },
+  {
+   "default": "Generated",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Generated\nPending DAF\nPending MD\nApproved\nRejected",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "submitted_by",
+   "fieldtype": "Link",
+   "label": "Submitted By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "submitted_on",
+   "fieldtype": "Datetime",
+   "label": "Submitted On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "daf_approved_by",
+   "fieldtype": "Link",
+   "label": "DAF Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "daf_approved_on",
+   "fieldtype": "Datetime",
+   "label": "DAF Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "md_approved_by",
+   "fieldtype": "Link",
+   "label": "MD Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "md_approved_on",
+   "fieldtype": "Datetime",
+   "label": "MD Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejection Reason",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-01 16:40:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Generated Payroll",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "DAF"
+  },
+  {
+   "read": 1,
+   "role": "MD"
+  },
+  {
+   "read": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

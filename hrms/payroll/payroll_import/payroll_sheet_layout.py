@@ -94,7 +94,7 @@ def _bundled_logo_url() -> str | None:
 	path = _bundled_logo_path()
 	if not path:
 		return None
-	return get_url(f"/assets/hrms/images/{os.path.basename(path)}")
+	return f"/assets/hrms/images/{os.path.basename(path)}"
 
 
 def _upload_logo_file_url(payroll_excel_upload: str | None) -> str | None:
@@ -111,9 +111,12 @@ def _company_logo_file_url(company: str | None) -> str | None:
 		return None
 	for fieldname in _company_attach_fieldnames():
 		file_url = frappe.db.get_value("Company", company, fieldname)
-		if file_url:
+		if file_url and _logo_file_exists(file_url):
 			return file_url
-	return _letter_head_logo_file_url(company)
+	letter = _letter_head_logo_file_url(company)
+	if letter and _logo_file_exists(letter):
+		return letter
+	return None
 
 
 def _logo_file_exists(file_url: str | None) -> bool:
@@ -124,16 +127,49 @@ def _logo_file_exists(file_url: str | None) -> bool:
 	return bool(_file_url_to_path(file_url))
 
 
+def _latest_excel_sheet_logo(company: str | None) -> str | None:
+	"""Reuse the Muganga logo captured from a previous Excel payroll import."""
+	if not company:
+		return None
+	meta = frappe.get_meta("Payroll Excel Upload")
+	if not meta.has_field("payroll_sheet_logo"):
+		return None
+	rows = frappe.get_all(
+		"Payroll Excel Upload",
+		filters={"company": company, "payroll_sheet_logo": ["is", "set"]},
+		fields=["payroll_sheet_logo"],
+		order_by="modified desc",
+		limit=1,
+		ignore_permissions=True,
+	)
+	return rows[0].payroll_sheet_logo if rows else None
+
+
+def _payroll_settings_logo() -> str | None:
+	if not frappe.db.exists("DocType", "Payroll Settings"):
+		return None
+	meta = frappe.get_meta("Payroll Settings")
+	if not meta.has_field("payroll_logo"):
+		return None
+	return frappe.db.get_single_value("Payroll Settings", "payroll_logo")
+
+
 def resolve_payroll_logo_file_url(
 	company: str | None, payroll_excel_upload: str | None = None
 ) -> str | None:
-	"""Logo order: imported Excel upload → Company logo / letter head."""
-	upload_logo = _upload_logo_file_url(payroll_excel_upload)
-	if _logo_file_exists(upload_logo):
-		return upload_logo
+	"""Logo order: Payroll Settings → Company → letter head. Excel is only a fallback."""
+	settings_logo = _payroll_settings_logo()
+	if _logo_file_exists(settings_logo):
+		return settings_logo
 	company_logo = _company_logo_file_url(company)
 	if _logo_file_exists(company_logo):
 		return company_logo
+	upload_logo = _upload_logo_file_url(payroll_excel_upload)
+	if _logo_file_exists(upload_logo):
+		return upload_logo
+	sheet_logo = _latest_excel_sheet_logo(company)
+	if _logo_file_exists(sheet_logo):
+		return sheet_logo
 	return None
 
 
@@ -265,9 +301,15 @@ def get_payroll_sheet_header(
 	payroll_sheet_type: str | None = "Staff Payroll",
 ) -> dict:
 	logo_url = get_company_logo_url(company, payroll_excel_upload)
+	if not logo_url and company:
+		sheet_logo = _latest_excel_sheet_logo(company)
+		if sheet_logo:
+			logo_url = _file_url_to_public_url(sheet_logo)
 	period_upper = (period_label or "").upper()
 	if payroll_sheet_type == "Lumpsum":
 		title = f"LUMPSUM PAYROLL {period_upper}" if period_upper else "LUMPSUM PAYROLL"
+	elif payroll_sheet_type == "Variable":
+		title = period_upper or "VARIABLE PAY"
 	else:
 		title = f"STAFF PAYROLL {period_upper}" if period_upper else "STAFF PAYROLL"
 	return {
@@ -283,7 +325,7 @@ def get_payroll_sheet_header(
 
 def _logo_setup_hint(company: str | None) -> str:
 	return frappe._(
-		"Import payroll Excel to capture the sheet logo and signatures, or set Company Logo on {0}."
+		"Set Payroll sheet logo in Payroll Settings, or Company Logo on {0}."
 	).format(company or "Company")
 
 

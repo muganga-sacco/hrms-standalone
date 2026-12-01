@@ -1,0 +1,187 @@
+{
+ "actions": [],
+ "autoname": "format:HR-VA-{YYYY}-{#####}",
+ "creation": "2026-11-15 23:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "employee_name",
+  "employee_number",
+  "company",
+  "column_break_1",
+  "payroll_year",
+  "payroll_month_name",
+  "payroll_month",
+  "award_type",
+  "amount",
+  "award_title",
+  "remarks",
+  "account_number",
+  "beneficiary_bank",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "employee.employee_name",
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.employee_number",
+   "fieldname": "employee_number",
+   "fieldtype": "Data",
+   "label": "Employee Number",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payroll_year",
+   "fieldtype": "Select",
+   "label": "Year",
+   "reqd": 1,
+   "options": "2024\n2025\n2026\n2027\n2028"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payroll_month_name",
+   "fieldtype": "Select",
+   "label": "Month",
+   "reqd": 1,
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payroll_month",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Payroll Month",
+   "reqd": 1
+  },
+  {
+   "fieldname": "award_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Bonus type",
+   "options": "Fidelity Bonus\nPerformance Based Bonus\nOther",
+   "reqd": 1,
+   "default": "Fidelity Bonus"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Gross bonus",
+   "reqd": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "award_title",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sheet title",
+   "options": "Payroll Award Title",
+   "reqd": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fetch_from": "award_title.title",
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Sheet title text",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fetch_from": "employee.bank_ac_no",
+   "fetch_if_empty": 1,
+   "fieldname": "account_number",
+   "fieldtype": "Data",
+   "label": "Account Number"
+  },
+  {
+   "allow_on_submit": 1,
+   "fetch_from": "employee.bank_name",
+   "fetch_if_empty": 1,
+   "fieldname": "beneficiary_bank",
+   "fieldtype": "Data",
+   "label": "Beneficiary Bank"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Payroll Award",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-11-15 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Payroll Award",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR User",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "DAF"
+  },
+  {
+   "read": 1,
+   "role": "MD"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "employee_name",
+ "track_changes": 1
+}

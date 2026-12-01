@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+<configSections>
+		<sectionGroup name="applicationSettings" type="System.Configuration.ApplicationSettingsGroup, System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
+			<section name="Virmati.Banking.CBS.CBSProc.Settings" type="System.Configuration.ClientSettingsSection, System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" />
+		</sectionGroup>
+	</configSections>
+	<appSettings>
+		<add key="DBCONNFILEPATH" value="C:\inetpub\wwwroot\CBSTEST\DBConn" />
+		<add key="RPTPath" value="C:\inetpub\wwwroot\CBSTEST\ReportFiles" />
+		<add key="DBType" value="MSSQL" />
+		<add key="ReportType" value="DMP" />
+		<add key="NPAStandardCodeUpTo" value="2"></add>
+		<add key="PRTPath" value="C:\inetpub\wwwroot\CBSTEST\PRT" />
+		<add key="DayEndRepPath" value="DayEndReport" />
+		<add key="SendMail" value="SendToMail" />
+		<add key="ForexDB" value="FOREX" />
+		<add key="TINID" value="1230646" />
+		<add key="LegalEntityFullName" value="Muganga SACCO" />
+		<add key="HouseNumber" value="0000" />
+		<add key="StreetName" value="Cardinal Otunga Plaza" />
+		<add key="DistrictName" value="Kicukiro" />
+		<add key="LocationName" value="PO Box Kicukiro" />
+		<add key="CityName" value="Kigali" />
+		<add key="HomePhone" value="+250788124500" />
+		<add key="BusinessPhone" value="+250788124500" />
+		<add key="MobilePhone" value="+250788124500" />
+		<add key="HOIP" value="192.168.1.38" />
+		<add key="BRCode" value="9999" />
+		<add key="CrystalImageCleaner-AutoStart" value="true" />
+		<add key="CrystalImageCleaner-Sleep" value="60000" />
+		<add key="CrystalImageCleaner-Age" value="120000" />
+		<add key="KeyRegisterPage" value="http://Main/VSTLKeyChecking/RegExpFile.aspx" />
+		<add key="VSTLKeyChecking.service" value="http://Main/VSTLKeyChecking/service.asmx" />
+		<add key="ImageServerPath" value="D:\CBS\iCBS363" />
+		<add key="CBSPasswordType" value="1" />
+		<add key="ADOSignType" value="0" />
+		<add key="ShowNepaliDate" value="0" />
+		<add key="DefaultUILanguage" value="en-GB" />
+		<add key="ShowAmountSeparator" value="2" />
+		<add key="AmountFormat" value="2" />
+		<add key="BranchCodeInAcNo" value="1" />
+		<add key="LCTRPath" value="C:\LCTR" />
+		<add key="iCBSFileViewerPath" value="C:\inetpub\wwwroot\CBSTEST\iCBSFileViewer" />
+		<add key="ErrorLogPath" value="C:\inetpub\wwwroot\CBSTEST\Errorlog" />
+		<add key="REGIONCALENDAR" value="0" />
+                <add key="PostTransactionScope" value="0" />
+                <add key="TransactionScope" value="1" />
+                <add key="TransactionScopeForTrf" value="1" />
+		<add key="PRINTERNAME" value="\\jignesh\EPSON1" />
+		<add key="LiveServerSite" value="1" />
+		<add key="ShowPDF" value="0" />
+		<add key="InputMethod" value="0" />
+		<add key="IsCityClearingFromServiceBranch" value="1" />
+		<add key="BankShortName" value="MSACCO" />
+	        <add key="AlertBankShortName" value="MSACCO" />
+	        <add key="AlertValueLengthAlertValueLength" value="999" />
+                <add key="Share.Share" value="http://172.16.5.11/share_ws/share.asmx" />
+                <add key="CardType" value="SARVATRA" />
+                <add key="BulkuploadFilePath" value="C:\inetpub\wwwroot\CBSTEST\BulkuploadFilePath" />
+		<add key="NewTrnAlerts" value="1" />
+                <add key="StopAlert" value="1" />
+                <add key="AlertManagement" value="1" />
+                <add key="esignaturedevice" value="1" />
+		<add key="CHARPERINCH" value="10" />
+	        <add key="LINESPERPAGE" value="62" />
+	        <add key="PRINTERNAME" value="\\temp15\WiproEX2" />
+	        <add key="ACTIVEXREPPATH" value="http:\\\\192.168.1.19\\ICBS363MSacco\\ASPX\\GetReportData.aspx" />
+	        <add key="PORTNO" value="50001" />
+  	        <add key="REPORTIP" value="192.168.1.147" />
+                <add key="CIBILView" value="1" />
+        	<add key="desktopalertForUntalliedBatch" value="1" />
+	        <add key="LoanStatus" value="1" />
+	        <add key="CAMSDetailsService.GetAccountDet" value="http://192.168.1.124/CAMSDetailsService/GetAccountDet.asmx" />
+        	<add key="PrintedChequeBook" value="D:\ICBS.NET\eBanking\ABCBank2.0\RPTS" />
+           	<add key="srmslink" value="http://192.168.1.214/SRMS/Default.aspx" />
+	        <add key="IALERTSWS.ALERTS" value="http://172.16.5.11/iAlerts_ws/Alerts.asmx" />
+		<add key="iFamsWS.iFams" value="http://192.168.1.214/iFamsWS/iFams.asmx" />
+		<add key="SRMS" value="http://192.168.1.214/AdminFrameWork/DEFAULT.ASPX" />
+		<add key="GroupFunding" value="1" />
+		<add key="SRMS.Service" value="http://192.168.1.214/wsSRMS/service.asmx" />
+		<add key="SHARENET" value="http://10.10.109.150/sharenet/default.aspx" />
+		<add key="CAMS" value="http://10.10.109.150/CAMS/default.aspx" />
+		<add key="FOREX" value="http://192.168.1.214/CentenaryForex/default.aspx" />
+		<add key="PAYROLL" value="http://192.168.1.127/Ipayrollnet/default.aspx" />
+		<add key="AMLWS.service" value="http://localhost/AMLWebService/service.asmx" />
+		<add key="ChartImageHandler" value="Storage=file;Timeout=20;Url=~/iCBSFileViewer/;" />
+                <add key="CardVendor" value="KENCARD" />
+                <add key="TransactionScopeSalary" value="0" />
+                <add key="BINCode" value="964690" />
+                <add key="InstititionID" value="M01" />
+                <add key="Institution" value="MSACCO" />
+                <add key="CustCardReqFileIssuerCode" value="976" />
+                <add key="CustCardReqFileProductCode" value="Muganga RPC Program" />
+                <add key="CBKREPORTSPATH" value="C:\inetpub\wwwroot\CBSTEST\CBKReport" />
+                <add key="ShowAmountSeparator" value="1" />
+                <add key="AmountFormat" value="2" />
+                <add key="CAMSWEB.GetAccountDet" value="http://172.16.5.11/CAMSWS/GetAccountDet.asmx" />
+                <add key="ICSubjectId" value="2" />
+                <add key="ICMSubSubjectId" value="2" />
+                <add key="ICMUserId" value="1" />
+                <add key="ICMSensitivity" value="1" />
+                <add key="ICMLink" value="http://192.168.30.16/ICM/WebForm/frmDocumentSearchByProduct.aspx?ProductID=1" />
+                <add key="ICMIntegration" value="1" />
+                <add key="ApplicationScope" value="1" />
+                <add key="CheckWithdrawalLimits" value="1" />
+		<add key="TemplatePath" value="C:\inetpub\wwwroot\CBSTEST\CommonPath\iCBSFileViewerPath" />
+                <add key="REPORT" value="http://172.16.5.11/CBSREportTest/aspx/Default.aspx" />
+                <add key="CONTROL" value="http://172.16.5.11/CBSControlTest/aspx/Default.aspx" />
+                <add key="DIRECTLOGINFROMCOMPONENT" value="1" />
+                <add key="WAITTIME" value="5000" />
+		<add key="NIDA.nidarw" value="http://10.10.109.150/Nida/NIDARw.asmx" />
+
+
+                <add key="SBTrfPercentage" value="5" />
+   		<add key="SALKEYWORD" value="SAL|SALARIE|SALARY|UMUSHAHARA|PAYROLL|SALAIRE|PAYROLL|SALAR~Y|SAL~ARIES|SALARIES|SALARY~|Salaries.|Salaries,|salary~|SAL~ARY|SALARIES|SA~LARY|SALARY ,|SALARY,|SALAIRES|Salaires|SAL~|S~|S.|SA.|IMISHAHARA|REMUNERATION|REMUNERATIONS" />
+               <add key="EnableSSL" value="TRUE"></add>
+               <add key="UseDefaultCredentials" value="false"></add>
+  	       </appSettings>
+	       <connectionStrings />
+	       <system.web>
+		<httpRuntime enableHeaderChecking="false" executionTimeout="900" />
+		<httpCookies httpOnlyCookies="true" />
+                <trace enabled="false" pageOutput="false" />
+		<compilation debug="false" strict="false" explicit="true" targetFramework="4.6.2">
+		   <assemblies>
+	            <add assembly="CrystalDecisions.CrystalReports.Engine, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" />
+        	    <add assembly="CrystalDecisions.ReportSource, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" />
+	            <add assembly="CrystalDecisions.Shared, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" />
+        	    <add assembly="CrystalDecisions.Web, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" />
+	            <add assembly="CrystalDecisions.ReportAppServer.ClientDoc, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" />
+			<add assembly="System.Transactions, Version=4.0.0.0, Culture=neutral, PublicKeyToken=B77A5C561934E089" />
+			<add assembly="System.Data.OracleClient, Version=4.0.0.0, Culture=neutral, PublicKeyToken=B77A5C561934E089" />
+			<add assembly="System.Web.DataVisualization, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31BF3856AD364E35" />
+		   </assemblies>
+		</compilation>
+		<pages controlRenderingCompatibilityVersion="3.5" clientIDMode="AutoID">
+			<namespaces>
+				<clear />
+				<add namespace="System" />
+				<add namespace="System.Collections" />
+				<add namespace="System.Collections.Generic" />
+				<add namespace="System.Collections.Specialized" />
+				<add namespace="System.Configuration" />
+				<add namespace="System.Text" />
+				<add namespace="System.Text.RegularExpressions" />
+				<add namespace="System.Linq" />
+				<add namespace="System.Xml.Linq" />
+				<add namespace="System.Web" />
+				<add namespace="System.Web.Caching" />
+				<add namespace="System.Web.SessionState" />
+				<add namespace="System.Web.Security" />
+				<add namespace="System.Web.Profile" />
+				<add namespace="System.Web.UI" />
+				<add namespace="System.Web.UI.WebControls" />
+				<add namespace="System.Web.UI.WebControls.WebParts" />
+				<add namespace="System.Web.UI.HtmlControls" />
+			</namespaces>
+		</pages>
+		<authentication mode="Forms">
+			<forms loginUrl="~/ASPX/Default.aspx" cookieless="UseCookies" slidingExpiration="true" defaultUrl="~/ASPX/Banking.aspx" name=".ASPXFORMSAUTHCBS" />
+		</authentication>
+		<!--<customErrors mode="Off" defaultRedirect="GenericErrorPage.htm">
+			<error statusCode="403" redirect="NoAccess.htm" />
+			<error statusCode="404" redirect="FileNotFound.htm" />
+		</customErrors> -->
+               <customErrors mode="On" defaultRedirect="~/error/GeneralError.aspx">
+               <error statusCode="403" redirect="~/error/Forbidden.aspx" />
+               <error statusCode="404" redirect="~/error/PageNotFound.aspx" />
+               <error statusCode="500" redirect="~/error/InternalError.aspx" />
+               </customErrors>
+
+
+		<httpHandlers>
+			<add verb="*" path="GetVSTLDate.aspx" type="VSTLControl.VSTLDateHandler, VSTLControl" />
+			<add verb="GET" path="CrystalImageHandler.aspx" type="CrystalDecisions.Web.CrystalImageHandler, CrystalDecisions.Web, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" />
+         		<add path="ChartImg.axd" verb="GET,HEAD,POST" type="System.Web.UI.DataVisualization.Charting.ChartHttpHandler, System.Web.DataVisualization, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" validate="false" />
+</httpHandlers>
+		<identity impersonate="false" />
+	</system.web>
+	<!--
+        The system.webServer section is required for running ASP.NET AJAX under Internet
+        Information Services 7.0.  It is not necessary for previous version of IIS.
+    -->
+<system.serviceModel>
+    <bindings>
+      <webHttpBinding>
+        <binding name="webHttp_IService1" openTimeout="00:40:00" receiveTimeout="00:40:00" sendTimeout="00:40:00" maxBufferSize="2147483647" maxBufferPoolSize="2147483647" maxReceivedMessageSize="2147483647">
+          <readerQuotas maxStringContentLength="2147483647" maxArrayLength="2147483647" />
+        </binding>
+      </webHttpBinding>
+    </bindings>
+    <behaviors>
+      <endpointBehaviors>
+        <behavior name="webHttp">
+          <dataContractSerializer maxItemsInObjectGraph="2147483647" />
+          <webHttp helpEnabled="true" defaultBodyStyle="Wrapped" defaultOutgoingResponseFormat="Json" automaticFormatSelectionEnabled="true" faultExceptionEnabled="true" />
+        </behavior>
+      </endpointBehaviors>
+    </behaviors>
+    <client>
+      <endpoint address="http://192.168.1.157/WcfService1/Service1.svc" behaviorConfiguration="webHttp" binding="webHttpBinding" bindingConfiguration="webHttp_IService1" contract="ICMWS.IService1" name="webHttp" />
+    </client>
+  </system.serviceModel>
+
+	<system.webServer>
+		<validation validateIntegratedModeConfiguration="false" />
+		<handlers>
+			<add name="CrystalImageHandler.aspx_GET" verb="GET" path="CrystalImageHandler.aspx" type="CrystalDecisions.Web.CrystalImageHandler, CrystalDecisions.Web, Version=13.0.2000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304" preCondition="integratedMode" />
+         		<add name="ChartImageHandler" preCondition="integratedMode" verb="GET,HEAD,POST" path="ChartImg.axd" type="System.Web.UI.DataVisualization.Charting.ChartHttpHandler, System.Web.DataVisualization, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" />
+
+		</handlers>
+		<defaultDocument enabled="true">
+			<files>
+				<clear />
+                <add value="aspx/default.aspx" />
+			</files>
+		</defaultDocument>
+		<directoryBrowse enabled="true" />
+	        <urlCompression doStaticCompression="true" doDynamicCompression="true" />
+	</system.webServer>
+    <applicationSettings>
+        <Virmati.Banking.CBS.CBSProc.Settings>
+            <setting name="iCBSBusiness_AMLService_Service" serializeAs="String">
+                <value>http://localhost/AMLWebService/service.asmx</value>
+            </setting>
+
+                   <setting name="iCBSBusiness_Shares_ShareService" serializeAs="String">
+
+                <value>http://172.16.5.11/share_ws/share.asmx</value>
+
+               </setting>
+
+                <setting name="iCBSBusiness_alertws_Alerts" serializeAs="String">
+
+                <value>http://172.16.5.11/ialertws/alerts.asmx</value>
+
+            </setting>
+
+        </Virmati.Banking.CBS.CBSProc.Settings>
+
+
+    </applicationSettings>
+</configuration>

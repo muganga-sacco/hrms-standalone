@@ -87,7 +87,7 @@ def import_payroll_excel(docname: str):
 			)
 		)
 	if not doc.payroll_file:
-		frappe.throw(_("Please attach a Payroll Excel file first."))
+		frappe.throw(_("Attach an Excel file, or use Generate from Employee data."))
 
 	file_path = frappe.get_doc("File", {"file_url": doc.payroll_file}).get_full_path()
 
@@ -200,6 +200,336 @@ def import_payroll_excel(docname: str):
 	return {"imported": created, "log": doc.import_log}
 
 
+@frappe.whitelist()
+def generate_payroll_from_hr(docname: str, employee: str | None = None, source_award=None):
+	"""Fill this month from Employee packages / lumpsum / Payroll Awards. No Excel required."""
+	throw_if_not_hr_payroll()
+	if not frappe.db.exists("Payroll Excel Upload", docname):
+		frappe.throw(_("Payroll month record {0} was missing. Click Generate payroll again.").format(docname))
+	doc = frappe.get_doc("Payroll Excel Upload", docname)
+	doc.flags.ignore_permissions = True
+	if doc.status in ("Pending DAF", "Pending MD", "Approved"):
+		frappe.throw(
+			_("This payroll is {0}. Reject it before generating again.").format(doc.status)
+		)
+	from hrms.payroll.payroll_import.muganga_payroll_generate import generate_from_hr
+
+	rows, title = generate_from_hr(doc, employee=employee, source_award=source_award)
+	log_lines = [_("Generated from Employee data (no Excel)."), _("Sheet type: {0}").format(doc.payroll_sheet_type)]
+	created = 0
+	for row in rows:
+		try:
+			created += _upsert_payroll_record(doc, row)
+			log_lines.append(_("Generated {0} ({1})").format(row.get("employee_name"), row.get("employee_id_number")))
+		except Exception as e:
+			log_lines.append(
+				_("Failed {0}: {1}").format(row.get("employee_id_number") or row.get("employee_name"), str(e))
+			)
+	doc.payroll_period_label = title
+	if doc.meta.has_field("payroll_source"):
+		doc.payroll_source = "Generated"
+	total_on_upload = created
+	if employee:
+		total_on_upload = frappe.db.count(
+			"Imported Payroll Record",
+			{"payroll_excel_upload": doc.name, "docstatus": ["<", 2]},
+		)
+	doc.imported_records = total_on_upload
+	doc.status = "Imported" if created or total_on_upload else "Failed"
+	_clear_approval_fields(doc)
+	doc.import_log = "\n".join(log_lines)
+	doc.flags.ignore_permissions = True
+	doc.flags.ignore_version = True
+	doc.save()
+	if created:
+		try:
+			_attach_generated_excel(doc)
+		except Exception:
+			log_lines.append(_("Note: Excel export file was not attached (see Error Log)."))
+			frappe.log_error(title="Generated payroll Excel attach")
+			doc.db_set("import_log", "\n".join(log_lines), update_modified=False)
+	frappe.db.commit()
+	return {"imported": created, "log": doc.import_log, "name": doc.name}
+
+
+def _attach_generated_excel(doc) -> None:
+	from frappe.utils.file_manager import save_file
+
+	from hrms.payroll.payroll_import.payroll_month_export import (
+		build_payroll_month_excel,
+		build_variable_month_excel,
+	)
+
+	month = normalize_payroll_month(doc.payroll_month)
+	if not month:
+		return
+	sheet = doc.payroll_sheet_type or "Staff Payroll"
+	if sheet == "Variable":
+		content = build_variable_month_excel(month, company=doc.company)
+		prefix = "Variable_Pay"
+	else:
+		content = build_payroll_month_excel(month, company=doc.company, payroll_sheet_type=sheet)
+		prefix = "Lumpsum_Payroll" if sheet == "Lumpsum" else "Staff_Payroll"
+	filename = f"{prefix}_{month.strftime('%Y-%m')}.xlsx"
+	file_doc = save_file(
+		filename,
+		content,
+		"Payroll Excel Upload",
+		doc.name,
+		is_private=1,
+		df="payroll_file",
+	)
+	doc.db_set("payroll_file", file_doc.file_url, update_modified=False)
+
+
+@frappe.whitelist()
+def run_month_payroll(company: str, payroll_year: str, payroll_month_name: str):
+	"""Write payroll rows from Employee packages. Does not create a Payroll Excel Upload."""
+	throw_if_not_hr_payroll()
+	if not company:
+		frappe.throw(_("Company is required."))
+	created = []
+	notes = []
+	for sheet in ("Staff Payroll", "Lumpsum", "Variable"):
+		try:
+			result = _write_generated_sheet(company, payroll_year, payroll_month_name, sheet)
+			if not result.get("imported"):
+				if sheet == "Staff Payroll":
+					frappe.throw(
+						_(
+							"No employees have a Basic salary on the Staff payroll package. "
+							"Fill Basic salary, Save, then generate."
+						)
+					)
+				notes.append(_("{0} skipped (no employees / awards).").format(sheet))
+				continue
+			created.append(result)
+			if result.get("skipped"):
+				notes.append(
+					_("{0}: left {1} Excel-approved row(s) unchanged.").format(sheet, result["skipped"])
+				)
+		except Exception as e:
+			if sheet != "Staff Payroll":
+				notes.append(_("{0} skipped: {1}").format(sheet, e))
+				continue
+			notes.append(f"{sheet}: {e}")
+	if not created:
+		frappe.throw(
+			_("Nothing generated. {0}").format(
+				" ".join(notes) or _("Fill Basic salary on Staff payroll package, then Save the Employee.")
+			)
+		)
+	return {"created": created, "notes": notes}
+
+
+@frappe.whitelist()
+def generate_payroll_from_employee(
+	employee: str,
+	payroll_year: str,
+	payroll_month_name: str,
+	scope: str | None = None,
+):
+	"""Run auto payroll from the Employee form (package, loans, lumpsum)."""
+	throw_if_not_hr_payroll()
+	if not employee:
+		frappe.throw(_("Save the Employee first."))
+	emp = frappe.get_doc("Employee", employee)
+	company = emp.company
+	if not company:
+		frappe.throw(_("Set Company on this Employee."))
+	if (scope or "This Employee") == "All Employees":
+		return run_month_payroll(company, payroll_year, payroll_month_name)
+
+	from frappe.utils import flt
+
+	sheets = []
+	if flt(emp.get("payroll_basic_salary")) > 0:
+		sheets.append("Staff Payroll")
+	if int(emp.get("receives_lumpsum") or 0) and flt(emp.get("payroll_lumpsum_amount")) > 0:
+		sheets.append("Lumpsum")
+	has_award = frappe.db.exists(
+		"DocType", "Payroll Award"
+	) and frappe.db.exists(
+		"Payroll Award",
+		{
+			"employee": employee,
+			"company": company,
+			"docstatus": 1,
+			"payroll_month": f"{payroll_year}-{PAYROLL_MONTHS.index(payroll_month_name) + 1:02d}-01",
+		},
+	)
+	if has_award:
+		sheets.append("Variable")
+	if not sheets:
+		frappe.throw(
+			_(
+				"Fill Basic salary under Staff payroll package, or tick Include on lumpsum payroll "
+				"and set Monthly lumpsum amount, then Save."
+			)
+		)
+
+	created = []
+	notes = []
+	for sheet in sheets:
+		try:
+			result = _write_generated_sheet(
+				company, payroll_year, payroll_month_name, sheet, employee=employee
+			)
+			if result.get("imported"):
+				created.append(result)
+			if result.get("skipped"):
+				notes.append(
+					_("{0}: left Excel-approved row(s) unchanged.").format(sheet)
+				)
+		except Exception as e:
+			notes.append(f"{sheet}: {e}")
+	if not created:
+		frappe.throw(_("Nothing generated. {0}").format(" ".join(notes)))
+	return {"created": created, "notes": notes, "employee": emp.employee_name}
+
+
+@frappe.whitelist()
+def generate_payroll_from_employees(
+	employees=None,
+	company: str | None = None,
+	payroll_year: str | None = None,
+	payroll_month_name: str | None = None,
+):
+	"""Employee list: everyone with a Staff payroll package. Does not create a Payroll Excel Upload."""
+	throw_if_not_hr_payroll()
+	if not company:
+		company = frappe.defaults.get_user_default("Company") or frappe.db.get_value("Company", {}, "name")
+	return run_month_payroll(company, payroll_year, payroll_month_name)
+
+
+def _write_generated_sheet(
+	company: str,
+	year: str,
+	month_name: str,
+	sheet: str,
+	employee: str | None = None,
+	source_award=None,
+) -> dict:
+	"""Insert Imported Payroll Record rows from Employee data. No Payroll Excel Upload."""
+	from types import SimpleNamespace
+
+	from hrms.payroll.payroll_import.generated_payroll import (
+		generated_sheet_is_locked,
+		reset_generated_approval,
+	)
+	from hrms.payroll.payroll_import.muganga_payroll_generate import generate_from_hr
+
+	month_number = PAYROLL_MONTHS.index(month_name) + 1
+	payroll_month = f"{year}-{month_number:02d}-01"
+	if generated_sheet_is_locked(company, payroll_month, sheet):
+		return {
+			"name": None,
+			"payroll_sheet_type": sheet,
+			"imported": 0,
+			"skipped": 1,
+		}
+	preview = SimpleNamespace(
+		payroll_sheet_type=sheet, payroll_month=payroll_month, company=company
+	)
+	rows, title = generate_from_hr(preview, employee=employee, source_award=source_award)
+	batch = SimpleNamespace(
+		name=None,
+		company=company,
+		payroll_sheet_type=sheet,
+		payroll_month=payroll_month,
+		payroll_period_label=title,
+	)
+	imported = 0
+	skipped = 0
+	for row in rows:
+		employee_id = normalize_employee_id_number(row.get("employee_id_number"))
+		existing = _existing_payroll_record(employee_id, payroll_month, sheet)
+		if existing and _record_locked_by_excel_upload(existing):
+			skipped += 1
+			continue
+		imported += _upsert_payroll_record(batch, row)
+	if imported:
+		reset_generated_approval(company, payroll_month, sheet)
+	frappe.db.commit()
+	return {
+		"name": None,
+		"payroll_sheet_type": sheet,
+		"imported": imported,
+		"skipped": skipped,
+	}
+
+
+def _record_locked_by_excel_upload(record_name: str) -> bool:
+	upload = frappe.db.get_value("Imported Payroll Record", record_name, "payroll_excel_upload")
+	if not upload:
+		return False
+	status = frappe.db.get_value("Payroll Excel Upload", upload, "status")
+	return status in ("Pending DAF", "Pending MD", "Approved")
+
+
+def _assert_month_not_locked(company: str, year: str, month_name: str) -> None:
+	"""Excel upload and auto payroll share one month. Approved / in-approval months stay locked."""
+	if month_name not in PAYROLL_MONTHS:
+		frappe.throw(_("Select a valid month."))
+	month_number = PAYROLL_MONTHS.index(month_name) + 1
+	payroll_month = f"{year}-{month_number:02d}-01"
+	filters = {
+		"payroll_month": payroll_month,
+		"status": ["in", ["Pending DAF", "Pending MD", "Approved"]],
+	}
+	if company:
+		filters["company"] = company
+	blocked = frappe.get_all(
+		"Payroll Excel Upload",
+		filters=filters,
+		fields=["payroll_sheet_type", "status", "payroll_source"],
+		limit=1,
+	)
+	if not blocked:
+		return
+	source = (blocked[0].payroll_source or "Excel").strip() or "Excel"
+	frappe.throw(
+		_(
+			"{0} {1} is already {2} ({3} payroll). "
+			"Generate from Employee uses the same month as Excel upload, so it cannot replace an approved month. "
+			"Pick a month that is not approved, or reject that payroll first."
+		).format(month_name, year, blocked[0].status, source)
+	)
+
+
+def _get_or_create_month_upload(company: str, year: str, month_name: str, sheet: str) -> str:
+	month_number = PAYROLL_MONTHS.index(month_name) + 1
+	payroll_month = f"{year}-{month_number:02d}-01"
+	_assert_month_not_locked(company, year, month_name)
+	existing = frappe.get_all(
+		"Payroll Excel Upload",
+		filters={
+			"company": company,
+			"payroll_month": payroll_month,
+			"payroll_sheet_type": sheet,
+			"status": ["in", ["Draft", "Imported", "Failed", "Rejected"]],
+		},
+		pluck="name",
+		limit=1,
+		ignore_permissions=True,
+	)
+	if existing and frappe.db.exists("Payroll Excel Upload", existing[0]):
+		return existing[0]
+	doc = frappe.new_doc("Payroll Excel Upload")
+	doc.company = company
+	doc.payroll_sheet_type = sheet
+	doc.payroll_year = str(year)
+	doc.payroll_month_name = month_name
+	doc.payroll_month = payroll_month
+	doc.status = "Draft"
+	if doc.meta.has_field("payroll_source"):
+		doc.payroll_source = "Generated"
+	doc.flags.ignore_permissions = True
+	doc.insert()
+	frappe.db.commit()
+	return doc.name
+
+
 def _clear_approval_fields(doc) -> None:
 	for field in (
 		"submitted_by",
@@ -223,9 +553,9 @@ def submit_payroll_excel_for_approval(docname: str):
 	throw_if_not_hr_payroll()
 	doc = _reload_upload(docname)
 	if doc.status != "Imported":
-		frappe.throw(_("Import the Excel successfully before sending it for approval."))
+		frappe.throw(_("Generate payroll or import Excel before sending it for approval."))
 	if not doc.imported_records:
-		frappe.throw(_("No payroll rows were imported from this Excel."))
+		frappe.throw(_("No payroll rows were generated or imported."))
 	if not doc.signed_payroll:
 		frappe.throw(_("Attach the signed payroll (PDF or Excel) so DAF and MD can match it to this upload."))
 	doc.submitted_by = frappe.session.user
@@ -423,7 +753,7 @@ def _upsert_payroll_record(upload_doc, row: dict) -> int:
 			"currency": frappe.db.get_value("Company", upload_doc.company, "default_currency")
 			if upload_doc.company
 			else None,
-			"payroll_excel_upload": upload_doc.name,
+			"payroll_excel_upload": getattr(upload_doc, "name", None) or None,
 			"basic_salary": row.get("basic_salary"),
 			"gross_bonus": row.get("gross_bonus"),
 			"transport_allowance": row.get("transport_allowance"),

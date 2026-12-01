@@ -14,9 +14,14 @@ from hrms.payroll.payroll_import.payroll_access import (
 
 def extend_bootinfo(bootinfo) -> None:
 	"""Send employees to My Payslips; payroll viewers keep HR app default."""
+	from hrms.payroll.payroll_import.acting_approver import session_acting_flags
 	from hrms.payroll.payroll_import.payroll_signoff import user_can_manage_cachet
 
 	bootinfo["hrms_can_add_cachet"] = bool(user_can_manage_cachet())
+	try:
+		bootinfo["hrms_acting"] = session_acting_flags()
+	except Exception:
+		bootinfo["hrms_acting"] = {}
 	if frappe.session.user in ("Guest", "Administrator"):
 		return
 

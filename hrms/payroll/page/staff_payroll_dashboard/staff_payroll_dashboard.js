@@ -68,6 +68,7 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 						<button class="btn btn-danger btn-sm btn-delete-payroll">${__("Delete Payroll")}</button>
 					</div>
 				</div>
+				<div class="generated-approval"></div>
 				<div class="sheet-host"></div>
 			</div>
 		`);
@@ -352,7 +353,100 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		);
 	}
 
+	render_generated_approval(data) {
+		const host = this.wrapper.find(".generated-approval");
+		const approval = data.generated_approval || {};
+		if (!approval.applies) {
+			host.empty();
+			return;
+		}
+		const acting = frappe.boot.hrms_acting || {};
+		const is_hr =
+			frappe.session.user === "Administrator" ||
+			frappe.user.has_role("HR Manager") ||
+			frappe.user.has_role("HR User") ||
+			acting.hr;
+		const is_daf =
+			frappe.session.user === "Administrator" ||
+			frappe.user.has_role("DAF") ||
+			acting.daf;
+		const is_md =
+			frappe.session.user === "Administrator" ||
+			frappe.user.has_role("MD") ||
+			acting.md;
+		const status = approval.status || "Generated";
+		const buttons = [];
+		if (is_hr && (status === "Generated" || status === "Rejected")) {
+			buttons.push(
+				`<button class="btn btn-primary btn-sm btn-gen-send">${__("Send for Approval")}</button>`
+			);
+		}
+		if (is_daf && status === "Pending DAF") {
+			buttons.push(
+				`<button class="btn btn-primary btn-sm btn-gen-daf">${__("Approve")}</button>`
+			);
+			buttons.push(`<button class="btn btn-default btn-sm btn-gen-reject">${__("Reject")}</button>`);
+		}
+		if (is_md && status === "Pending MD") {
+			buttons.push(
+				`<button class="btn btn-primary btn-sm btn-gen-md">${__("Approve")}</button>`
+			);
+			buttons.push(`<button class="btn btn-default btn-sm btn-gen-reject">${__("Reject")}</button>`);
+		}
+		host.html(`
+			<div class="flex align-center" style="gap: 8px; margin: 8px 0 12px;">
+				<span class="indicator-pill ${status === "Approved" ? "green" : status === "Rejected" ? "red" : "orange"}">
+					${__(status)}
+				</span>
+				<span>${__("Generated payroll must be approved before payslip requests.")}</span>
+				${buttons.join("")}
+			</div>
+		`);
+		const args = {
+			company: approval.company,
+			payroll_month: approval.payroll_month,
+			payroll_sheet_type: approval.payroll_sheet_type,
+		};
+		const call = (method, extra) => {
+			frappe.call({
+				method,
+				args: Object.assign({}, args, extra || {}),
+				freeze: true,
+				callback: (r) => {
+					if (!r.exc) {
+						this.load_data({ silent: true });
+					}
+				},
+			});
+		};
+		host.find(".btn-gen-send").on("click", () =>
+			call("hrms.payroll.payroll_import.generated_payroll.submit_generated_payroll")
+		);
+		host.find(".btn-gen-daf").on("click", () =>
+			call("hrms.payroll.payroll_import.generated_payroll.daf_approve_generated_payroll")
+		);
+		host.find(".btn-gen-md").on("click", () =>
+			call("hrms.payroll.payroll_import.generated_payroll.md_approve_generated_payroll")
+		);
+		host.find(".btn-gen-reject").on("click", () => {
+			frappe.prompt(
+				[
+					{
+						fieldname: "rejection_reason",
+						fieldtype: "Small Text",
+						label: __("Reason"),
+						reqd: 1,
+					},
+				],
+				(values) =>
+					call("hrms.payroll.payroll_import.generated_payroll.reject_generated_payroll", values),
+				__("Reject generated payroll")
+			);
+		});
+	}
+
 	render_sheet(data) {
+		this.render_generated_approval(data);
 		if (data.layout === "variable" || data.payroll_sheet_type === "Variable") {
 			this.render_variable_sheet(data);
 			return;

@@ -6,7 +6,7 @@ from __future__ import annotations
 import io
 import frappe
 from frappe import _
-from frappe.utils import add_months, getdate
+from frappe.utils import add_months, flt, getdate
 
 from hrms.payroll.payroll_import.payroll_month_utils import normalize_payroll_month
 from hrms.payroll.payroll_import.payroll_sheet_layout import (
@@ -63,6 +63,49 @@ RSSB_LABELS = {
 	"Employer 0,3%",
 }
 INSURANCE_LABELS = {"Sanlam", "Prime"}
+
+# Column letters match DATA_COLUMNS starting at B (S/N is A).
+# Statutory cells use the same formulas as Muganga's Staff / Lumpsum / Variable workbooks.
+STAFF_PAYE_FORMULA = (
+	'=IF(K{r}<=60000,0,IF(K{r}<100000,(K{r}-60000)*10%,'
+	'IF(K{r}<200000,4000+(K{r}-100000)*20%,IF(K{r}>200000,24000+(K{r}-200000)*30%))))'
+)
+STAFF_FORMULAS = {
+	11: "=G{r}+H{r}+I{r}+J{r}",
+	12: STAFF_PAYE_FORMULA,
+	13: "=K{r}*6%",
+	14: "=K{r}*6%",
+	15: "=(K{r}-H{r})*2%",
+	16: "=(K{r}-H{r})*0.3%",
+	17: "=(K{r}-H{r})*0.3%",
+	18: "=K{r}-L{r}-M{r}-P{r}",
+	19: "=R{r}*0.5%",
+	20: "=R{r}-S{r}",
+	21: "=T{r}",
+	22: "=IF(K{r}<=300000,1000,IF(K{r}<=500000,2000,IF(K{r}<=700000,3000,IF(K{r}<=1000000,4000,5000))))",
+	28: "=T{r}-V{r}-W{r}-X{r}-Y{r}-Z{r}-AA{r}",
+	29: "=AB{r}",
+	30: "=AC{r}*5%",
+	32: "=AC{r}-AD{r}",
+}
+LUMPSUM_FORMULAS = {
+	8: "=G{r}*30%",
+	9: "=G{r}*6%",
+	10: "=G{r}*6%",
+	11: "=G{r}-H{r}-I{r}",
+}
+VARIABLE_FORMULAS = {
+	8: "=G{r}",
+	9: "=H{r}*30%",
+	10: "=H{r}*6%",
+	11: "=H{r}*6%",
+	12: "=H{r}*2%",
+	13: "=H{r}*0.3%",
+	14: "=H{r}*0.3%",
+	15: "=H{r}-I{r}-J{r}-M{r}",
+	16: "=O{r}*0.5%",
+	17: "=O{r}-P{r}",
+}
 
 LUMPSUM_DATA_COLUMNS: list[tuple[str | None, str, bool]] = [
 	("employee_id_number", "ID NUMBER", False),
@@ -215,30 +258,51 @@ def build_payroll_month_excel(
 	for sn, record in enumerate(records, start=1):
 		ws.cell(row=row_num, column=1, value=sn).border = border
 		for cidx, (field, col_label, is_num) in enumerate(DATA_COLUMNS, start=2):
-			val = record.get(field) if field else None
-			if field == "date_of_joining" and val:
-				val = getdate(val).strftime("%d-%m-%Y")
-			elif is_num and val is not None:
-				val = round(float(val), 2)
-			cell = ws.cell(row=row_num, column=cidx, value=val)
+			cell = ws.cell(row=row_num, column=cidx)
 			cell.border = border
+			formula = STAFF_FORMULAS.get(cidx)
+			if cidx == 24 and flt(record.get("brd_loan")):
+				formula = "=K{r}*8%"
+			if formula:
+				cell.value = formula.format(r=row_num)
+			else:
+				cell.value = _export_input_value(record, field, is_num)
+			if is_num:
+				cell.number_format = "#,##0"
 			if col_label in YELLOW_HEADERS:
 				cell.fill = yellow_fill
 			elif col_label in GREEN_HEADERS:
 				cell.fill = green_fill
 		row_num += 1
 
-	current_totals = _sum_numeric_columns_for(records, DATA_COLUMNS)
+	data_end = row_num - 1
 	if len(records) > 1:
-		_write_total_row(ws, row_num, "S/TOTAL1", current_totals, border, Font(bold=True, size=9))
+		_write_total_row(
+			ws,
+			row_num,
+			"S/TOTAL1",
+			None,
+			border,
+			Font(bold=True, size=9),
+			sum_start=data_start,
+			sum_end=data_end,
+		)
 		row_num += 1
 
 	_write_total_row(
-		ws, row_num, f"GRAND TOTAL_{month.strftime('%B').upper()}", current_totals, border, Font(bold=True, size=9)
+		ws,
+		row_num,
+		f"GRAND TOTAL_{month.strftime('%B').upper()}",
+		None,
+		border,
+		Font(bold=True, size=9),
+		sum_start=data_start,
+		sum_end=data_end,
 	)
 	row_num += 1
 
 	if prev_records:
+		current_totals = _sum_numeric_columns_for(records, DATA_COLUMNS)
 		prev_totals = _sum_numeric_columns_for(prev_records, DATA_COLUMNS)
 		_write_total_row(
 			ws,
@@ -369,28 +433,31 @@ def build_lumpsum_month_excel(payroll_month: str, company: str | None = None) ->
 	for sn, record in enumerate(records, start=1):
 		ws.cell(row=row_num, column=1, value=sn).border = border
 		for cidx, (field, col_label, is_num) in enumerate(LUMPSUM_DATA_COLUMNS, start=2):
-			val = record.get(field) if field else None
-			if field == "date_of_joining" and val:
-				val = getdate(val).strftime("%d-%m-%Y")
-			elif is_num and val is not None:
-				val = round(float(val), 2)
-			cell = ws.cell(row=row_num, column=cidx, value=val)
+			cell = ws.cell(row=row_num, column=cidx)
 			cell.border = border
+			formula = LUMPSUM_FORMULAS.get(cidx)
+			if formula:
+				cell.value = formula.format(r=row_num)
+			else:
+				cell.value = _export_input_value(record, field, is_num)
+			if is_num:
+				cell.number_format = "#,##0"
 			if col_label == "Net Salary":
 				cell.fill = yellow_fill
 			elif col_label == "Beneficiary Bank":
 				cell.fill = green_fill
 		row_num += 1
 
-	totals = _sum_numeric_columns_for(records, LUMPSUM_DATA_COLUMNS)
 	_write_total_row(
 		ws,
 		row_num,
 		f"GRAND TOTAL_{month.strftime('%B').upper()} {month.year}",
-		totals,
+		None,
 		border,
 		Font(bold=True, size=9),
 		columns=LUMPSUM_DATA_COLUMNS,
+		sum_start=data_start,
+		sum_end=row_num - 1,
 	)
 	row_num += 1
 
@@ -572,26 +639,23 @@ def _write_variable_sheet(ws, records: list[dict], title: str, month, company: s
 	ws.row_dimensions[h1].height = 22
 	ws.row_dimensions[h3].height = 30
 
-	totals = {idx: 0.0 for idx, (_f, _l, is_num) in enumerate(VARIABLE_COLUMNS, start=2) if is_num}
 	for sn, record in enumerate(records, start=1):
 		row_num = data_start + sn - 1
 		cell = ws.cell(row=row_num, column=1, value=sn)
 		cell.border = border
 		cell.alignment = Alignment(horizontal="center")
-		take_home = float(record.get("take_home") or 0) or float(record.get("net_salary") or 0)
-		if not take_home and record.get("net_before_cbhi"):
-			take_home = float(record.get("net_before_cbhi") or 0) - float(record.get("cbhi") or 0)
 		for col, (field, _label, is_num) in enumerate(VARIABLE_COLUMNS, start=2):
-			val = take_home if field == "take_home" else record.get(field)
-			if field == "date_of_joining" and val:
-				val = getdate(val).strftime("%d-%m-%Y")
-			elif is_num:
-				val = round(float(val or 0), 2)
-				totals[col] += val
-			cell = ws.cell(row=row_num, column=col, value=val if val not in ("", None) else None)
+			cell = ws.cell(row=row_num, column=col)
 			cell.border = border
-		# row_num unused after loop; grand total follows last data row
+			formula = VARIABLE_FORMULAS.get(col)
+			if formula:
+				cell.value = formula.format(r=row_num)
+			else:
+				cell.value = _export_input_value(record, field, is_num)
+			if is_num:
+				cell.number_format = "#,##0"
 	total_row = data_start + len(records)
+	data_end = total_row - 1
 	ws.merge_cells(start_row=total_row, start_column=2, end_row=total_row, end_column=6)
 	label_cell = ws.cell(row=total_row, column=2, value="GRAND TOTAL")
 	label_cell.font = Font(bold=True, size=9)
@@ -602,8 +666,13 @@ def _write_variable_sheet(ws, records: list[dict], title: str, month, company: s
 		cell.border = border
 		cell.fill = total_fill
 		cell.font = Font(bold=True, size=9)
-		if col in totals:
-			cell.value = round(totals[col], 2)
+		field, _label, is_num = (None, None, False)
+		if col >= 2:
+			field, _label, is_num = VARIABLE_COLUMNS[col - 2]
+		if is_num and field not in ("account_number",):
+			letter = get_column_letter(col)
+			cell.value = f"=SUM({letter}{data_start}:{letter}{data_end})"
+			cell.number_format = "#,##0"
 
 	footer = _export_footer(company, month, payroll_excel_upload, payroll_sheet_type="Variable")
 	_append_sheet_footer(ws, total_row, footer, last_col)
@@ -705,8 +774,22 @@ def _sum_numeric_columns_for(
 	return totals
 
 
-def _write_total_row(ws, row_num, label, totals, border, font, columns=None):
+def _export_input_value(record: dict, field: str | None, is_num: bool):
+	if not field:
+		return None
+	val = record.get(field)
+	if field == "date_of_joining" and val:
+		return getdate(val).strftime("%d-%m-%Y")
+	if is_num:
+		return round(float(val or 0), 2)
+	return val if val not in ("", None) else None
+
+
+def _write_total_row(
+	ws, row_num, label, totals, border, font, columns=None, sum_start: int | None = None, sum_end: int | None = None
+):
 	from openpyxl.styles import PatternFill
+	from openpyxl.utils import get_column_letter
 
 	columns = columns or DATA_COLUMNS
 	header_fill = PatternFill("solid", fgColor="FDE9D9")
@@ -714,12 +797,17 @@ def _write_total_row(ws, row_num, label, totals, border, font, columns=None):
 	green_fill = PatternFill("solid", fgColor="C6E0B4")
 	ws.cell(row=row_num, column=1, value=label).font = font
 	ws.cell(row=row_num, column=1).border = border
-	for cidx, (_field, col_label, is_num) in enumerate(columns, start=2):
+	for cidx, (field, col_label, is_num) in enumerate(columns, start=2):
 		cell = ws.cell(row=row_num, column=cidx)
 		cell.border = border
 		cell.font = font
-		if is_num and cidx in totals:
-			cell.value = round(totals[cidx], 2)
+		if is_num and field not in ("account_number", "compulsory_saving_account"):
+			if sum_start and sum_end:
+				letter = get_column_letter(cidx)
+				cell.value = f"=SUM({letter}{sum_start}:{letter}{sum_end})"
+			elif totals and cidx in totals:
+				cell.value = round(totals[cidx], 2)
+			cell.number_format = "#,##0"
 		if col_label in YELLOW_HEADERS:
 			cell.fill = yellow_fill
 		elif col_label in GREEN_HEADERS:

@@ -1,0 +1,152 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:ACT-{YYYY}-{#####}",
+ "creation": "2026-11-28 23:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "principal_employee",
+  "principal_user",
+  "column_break_1",
+  "acting_employee",
+  "acting_user",
+  "section_dates",
+  "from_date",
+  "to_date",
+  "section_cover",
+  "cover_hr",
+  "cover_daf",
+  "cover_md",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "principal_employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Main person (away)",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "principal_employee.user_id",
+   "fieldname": "principal_user",
+   "fieldtype": "Link",
+   "label": "Main user",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "acting_employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Acting person",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "acting_employee.user_id",
+   "fieldname": "acting_user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Acting user",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_dates",
+   "fieldtype": "Section Break",
+   "label": "Period"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "From date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "To date"
+  },
+  {
+   "fieldname": "section_cover",
+   "fieldtype": "Section Break",
+   "label": "Can approve"
+  },
+  {
+   "default": "0",
+   "fieldname": "cover_hr",
+   "fieldtype": "Check",
+   "label": "HR"
+  },
+  {
+   "default": "0",
+   "fieldname": "cover_daf",
+   "fieldtype": "Check",
+   "label": "DAF"
+  },
+  {
+   "default": "0",
+   "fieldname": "cover_md",
+   "fieldtype": "Check",
+   "label": "MD"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-29 00:25:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Acting Approver",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "DAF"
+  },
+  {
+   "read": 1,
+   "role": "MD"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "acting_employee",
+ "track_changes": 1
+}

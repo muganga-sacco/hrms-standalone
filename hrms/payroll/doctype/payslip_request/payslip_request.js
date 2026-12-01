@@ -1,20 +1,33 @@
 // Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 // License: GNU General Public License v3. See license.txt
 
+function payroll_acting_flags() {
+	return frappe.boot.hrms_acting || {};
+}
+
 function payslip_is_hr_approver() {
 	return (
 		frappe.session.user === "Administrator" ||
 		frappe.user.has_role("HR Manager") ||
-		frappe.user.has_role("HR User")
+		frappe.user.has_role("HR User") ||
+		payroll_acting_flags().hr
 	);
 }
 
 function payslip_is_daf() {
-	return frappe.session.user === "Administrator" || frappe.user.has_role("DAF");
+	return (
+		frappe.session.user === "Administrator" ||
+		frappe.user.has_role("DAF") ||
+		payroll_acting_flags().daf
+	);
 }
 
 function payslip_is_md() {
-	return frappe.session.user === "Administrator" || frappe.user.has_role("MD");
+	return (
+		frappe.session.user === "Administrator" ||
+		frappe.user.has_role("MD") ||
+		payroll_acting_flags().md
+	);
 }
 
 function payslip_hr_picks_employee() {

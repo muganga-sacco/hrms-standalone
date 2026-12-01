@@ -34,7 +34,7 @@ VIEWER_IMPORTED_PAYROLL_FLAGS = {
 	"report": 1,
 }
 
-HR_IMPORT_DOCTYPES = ("Imported Payroll Record", "Payroll Excel Upload")
+HR_IMPORT_DOCTYPES = ("Imported Payroll Record", "Payroll Excel Upload", "Payroll Award")
 HR_IMPORT_PERM_FLAGS = (
 	"create",
 	"read",
@@ -156,7 +156,7 @@ def _ensure_report_role(report: str, role: str) -> bool:
 def _ensure_workspace_role(workspace: str, role: str) -> bool:
 	if frappe.db.exists("Has Role", {"parent": workspace, "parenttype": "Workspace", "role": role}):
 		return False
-	frappe.get_doc(
+	doc = frappe.get_doc(
 		{
 			"doctype": "Has Role",
 			"parent": workspace,
@@ -164,7 +164,8 @@ def _ensure_workspace_role(workspace: str, role: str) -> bool:
 			"parentfield": "roles",
 			"role": role,
 		}
-	).insert(ignore_permissions=True)
+	)
+	doc.db_insert()
 	return True
 
 
@@ -413,8 +414,14 @@ def _ensure_hr_workspace_includes_payroll() -> None:
 		workspace.db_update()
 
 	if frappe.db.exists("Workspace", "Payroll"):
-		frappe.db.set_value("Workspace", "Payroll", "parent_page", "HR", update_modified=False)
+		# Nested sidebar matches parent_page to the HR workspace *title*.
+		# Module must be HR: users who blocked the Payroll module still see Leaves/HR,
+		# but a Payroll-module workspace is dropped from the sidebar.
+		hr_title = frappe.db.get_value("Workspace", "HR", "title") or "HR"
+		frappe.db.set_value("Workspace", "Payroll", "parent_page", hr_title, update_modified=False)
 		frappe.db.set_value("Workspace", "Payroll", "is_hidden", 0, update_modified=False)
+		frappe.db.set_value("Workspace", "Payroll", "public", 1, update_modified=False)
+		frappe.db.set_value("Workspace", "Payroll", "module", "HR", update_modified=False)
 		frappe.db.sql(
 			"DELETE FROM `tabHas Role` WHERE parenttype = 'Workspace' AND parent = 'Payroll'"
 		)
@@ -473,7 +480,23 @@ def _ensure_hr_workspace_report_cards() -> None:
 
 def _ensure_original_hr_visible_without_hr_user() -> None:
 	"""Match production HR page for Requester / Employee, without granting HR User."""
-	flags = {"read": 1, "write": 1, "create": 1, "print": 1, "email": 1, "report": 1}
+	if frappe.db.exists("Workspace", "HR"):
+		frappe.db.set_value("Workspace", "HR", "is_hidden", 0, update_modified=False)
+		frappe.db.set_value("Workspace", "HR", "public", 1, update_modified=False)
+		if not (frappe.db.get_value("Workspace", "HR", "module") or "").strip():
+			frappe.db.set_value("Workspace", "HR", "module", "HR", update_modified=False)
+		for role in (
+			"Requester",
+			"Employee",
+			"Employee Self Service",
+			"Sales User",
+			"HR User",
+			"HR Manager",
+		):
+			_ensure_workspace_role("HR", role)
+	_unblock_hr_module_for_self_service_users()
+	flags = {"read": 1, "write": 1, "create": 1, "print": 1, "email": 1, "report": 1, "select": 1}
+	read_flags = {"read": 1, "select": 1, "print": 1, "report": 1}
 	doctypes = (
 		"Leave Application",
 		"Compensatory Leave Request",
@@ -486,14 +509,47 @@ def _ensure_original_hr_visible_without_hr_user() -> None:
 		"Company",
 		"Designation",
 	)
+	link_doctypes = (
+		"Leave Type",
+		"Department",
+		"Holiday List",
+		"Leave Period",
+	)
 	roles = ("Requester", "Employee", "Employee Self Service", "Sales User")
 	for doctype in doctypes:
 		if not frappe.db.exists("DocType", doctype):
 			continue
 		for role in roles:
 			_ensure_custom_docperm_flags(doctype, role, flags)
+	for doctype in link_doctypes:
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		for role in roles:
+			_ensure_custom_docperm_flags(doctype, role, read_flags)
 	for role in roles:
 		_ensure_page_role("team-updates", role)
+
+
+def _unblock_hr_module_for_self_service_users() -> None:
+	"""HR workspace is hidden if module HR is blocked on the User."""
+	users = frappe.db.sql(
+		"""
+		SELECT DISTINCT parent
+		FROM `tabHas Role`
+		WHERE parenttype = 'User'
+			AND role IN ('Requester', 'Employee', 'Employee Self Service', 'Sales User')
+		""",
+		pluck=True,
+	)
+	if not users:
+		return
+	frappe.db.sql(
+		"""
+		DELETE FROM `tabBlock Module`
+		WHERE parenttype = 'User' AND module = 'HR' AND parent IN %(users)s
+		""",
+		{"users": users},
+	)
 
 
 def _ensure_payroll_excel_approval_access() -> None:
@@ -537,6 +593,32 @@ def _ensure_payroll_excel_approval_access() -> None:
 			"link_count": 0,
 		},
 		"Payroll Excel Upload",
+	)
+	_insert_workspace_child(
+		"Workspace Link",
+		"Payroll",
+		"links",
+		{
+			"type": "Link",
+			"label": "Variable awards",
+			"link_type": "DocType",
+			"link_to": "Payroll Award",
+			"link_count": 0,
+		},
+		"Payroll Award",
+	)
+	_insert_workspace_child(
+		"Workspace Shortcut",
+		"Payroll",
+		"shortcuts",
+		{
+			"type": "DocType",
+			"label": "Variable awards",
+			"link_to": "Payroll Award",
+			"doc_view": "List",
+			"color": "Orange",
+		},
+		"Payroll Award",
 	)
 
 

@@ -54,7 +54,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Payslip workflow",
-   "link_count": 1,
+   "link_count": 2,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -64,6 +64,36 @@
    "label": "Payslip Request",
    "link_count": 0,
    "link_to": "Payslip Request",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Variable awards",
+   "link_count": 0,
+   "link_to": "Payroll Award",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Award titles",
+   "link_count": 0,
+   "link_to": "Payroll Award Title",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Acting Approver",
+   "link_count": 0,
+   "link_to": "Acting Approver",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -99,7 +129,7 @@
  ],
  "modified": "2026-11-13 09:00:00.000000",
  "modified_by": "Administrator",
- "module": "Payroll",
+ "module": "HR",
  "name": "Payroll",
  "number_cards": [],
  "owner": "Administrator",
@@ -132,6 +162,13 @@
    "label": "Payroll Excel approval",
    "link_to": "Payroll Excel Upload",
    "stats_filter": "{\"status\": [\"in\", [\"Pending DAF\", \"Pending MD\"]]}",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "label": "Variable awards",
+   "link_to": "Payroll Award",
    "type": "DocType"
   }
  ],

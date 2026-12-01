@@ -20,7 +20,11 @@ def user_has_daf_access(user: str | None = None) -> bool:
 		return False
 	if user == "Administrator":
 		return True
-	return "DAF" in set(frappe.get_roles(user))
+	if "DAF" in set(frappe.get_roles(user)):
+		return True
+	from hrms.payroll.payroll_import.acting_approver import user_is_acting_for_roles
+
+	return user_is_acting_for_roles(user, ("DAF",))
 
 
 def throw_if_not_daf(message: str | None = None) -> None:
@@ -34,7 +38,11 @@ def user_has_md_access(user: str | None = None) -> bool:
 		return False
 	if user == "Administrator":
 		return True
-	return "MD" in set(frappe.get_roles(user))
+	if "MD" in set(frappe.get_roles(user)):
+		return True
+	from hrms.payroll.payroll_import.acting_approver import user_is_acting_for_roles
+
+	return user_is_acting_for_roles(user, ("MD",))
 
 
 def throw_if_not_md(message: str | None = None) -> None:
@@ -47,12 +55,12 @@ def approver_profile(user: str, request=None, prefer: str | None = None) -> dict
 	if not user:
 		frappe.throw(_("Approver is required."))
 	row = _user_signoff_row(user)
-	if row and row.payroll_signature:
+	if row and row.get("payroll_signature"):
 		return row
 	if request and _signed_payroll_uploads(request):
 		return row or {"full_name": frappe.db.get_value("User", user, "full_name") or user}
 	frappe.throw(
-		_("Upload your signature on your User profile (Payroll Sign-off) before approving.")
+		_("Upload your signature on Employee → Signature (or User → Signature) before approving.")
 	)
 
 
@@ -90,6 +98,7 @@ def _latest_payroll_signature_url(user: str) -> str | None:
 
 
 def _user_signoff_row(user: str):
+	emp_row = _employee_signoff_row(user)
 	row = frappe.db.get_value(
 		"User",
 		user,
@@ -97,9 +106,35 @@ def _user_signoff_row(user: str):
 		as_dict=True,
 	)
 	if not row:
-		return row
+		return emp_row
 	row.payroll_signature = _latest_payroll_signature_url(user)
+	if emp_row and emp_row.get("payroll_signature"):
+		emp_row["full_name"] = emp_row.get("full_name") or row.get("full_name")
+		if not emp_row.get("payroll_signatory_title"):
+			emp_row["payroll_signatory_title"] = row.get("payroll_signatory_title")
+		return emp_row
 	return row
+
+
+def _employee_signoff_row(user: str):
+	if not frappe.get_meta("Employee").has_field("payroll_signature"):
+		return None
+	emp = frappe.db.get_value(
+		"Employee",
+		{"user_id": user},
+		["name", "employee_name", "employee_number", "payroll_signature", "payroll_signatory_title"],
+		as_dict=True,
+	)
+	if not emp or not emp.get("payroll_signature"):
+		return None
+	return frappe._dict(
+		{
+			"full_name": emp.employee_name,
+			"payroll_signature": emp.payroll_signature,
+			"payroll_signatory_title": emp.payroll_signatory_title,
+			"employee_number": emp.employee_number,
+		}
+	)
 
 
 def _name_tokens(value: str | None) -> set[str]:

@@ -97,7 +97,9 @@ def download_payroll_month_excel(
 ):
 	from hrms.payroll.payroll_import.payroll_month_export import build_payroll_month_excel
 
-	throw_if_not_hr_payroll()
+	from hrms.payroll.payroll_import.payroll_access import throw_if_not_payroll_dashboard_viewer
+
+	throw_if_not_payroll_dashboard_viewer()
 	if not frappe.has_permission("Imported Payroll Record", "read"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
