@@ -48,7 +48,16 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 	}
 
 	show() {
+		const acting = frappe.boot.hrms_acting || {};
 		this.is_hr_payroll = frappe.user.has_role("HR Manager") || frappe.user.has_role("HR User");
+		this.can_export_excel =
+			frappe.session.user === "Administrator" ||
+			this.is_hr_payroll ||
+			frappe.user.has_role("DAF") ||
+			frappe.user.has_role("MD") ||
+			acting.hr ||
+			acting.daf ||
+			acting.md;
 		this.render_shell();
 		this.make_filters().then(() => this.load_data({ silent: true }));
 	}
@@ -81,12 +90,16 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			}
 			this.load_data();
 		});
-		if (this.is_hr_payroll) {
+		if (this.can_export_excel) {
 			this.wrapper.find(".btn-export").on("click", () => this.export_excel());
+		} else {
+			this.wrapper.find(".btn-export").remove();
+		}
+		if (this.is_hr_payroll) {
 			this.wrapper.find(".btn-payslip-search").on("click", () => this.payslip_dialog());
 			this.wrapper.find(".btn-delete-payroll").on("click", () => this.delete_payroll());
 		} else {
-			this.wrapper.find(".btn-export, .btn-payslip-search, .btn-delete-payroll").remove();
+			this.wrapper.find(".btn-payslip-search, .btn-delete-payroll").remove();
 		}
 	}
 
@@ -398,7 +411,7 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				<span class="indicator-pill ${status === "Approved" ? "green" : status === "Rejected" ? "red" : "orange"}">
 					${__(status)}
 				</span>
-				<span>${__("Generated payroll must be approved before payslip requests.")}</span>
+				<span>${__("Payroll must be approved before payslip requests.")}</span>
 				${buttons.join("")}
 			</div>
 		`);

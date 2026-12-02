@@ -2,6 +2,7 @@
 # License: GNU General Public License v3. See license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
@@ -105,3 +106,46 @@ class PayrollAward(Document):
 		doc.flags.ignore_permissions = True
 		if doc.docstatus == 1:
 			doc.cancel()
+
+
+@frappe.whitelist()
+def get_award_groups():
+	"""One row per payroll month and bonus type. The list opens the people inside it."""
+	if not frappe.has_permission("Payroll Award", "read"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	rows = frappe.db.sql(
+		"""
+		SELECT
+			payroll_month,
+			award_type,
+			MIN(award_title) AS award_title,
+			COUNT(DISTINCT IFNULL(award_title, '')) AS title_count,
+			COUNT(*) AS employees,
+			SUM(docstatus = 1) AS submitted,
+			SUM(docstatus = 0) AS draft
+		FROM `tabPayroll Award`
+		WHERE docstatus < 2
+		GROUP BY payroll_month, award_type
+		ORDER BY payroll_month DESC, award_type ASC
+		""",
+		as_dict=True,
+	)
+	for row in rows:
+		month = getdate(row.payroll_month) if row.payroll_month else None
+		row.month_label = month.strftime("%B %Y") if month else ""
+		row.payroll_month = month.isoformat() if month else ""
+		row.employees = int(row.employees or 0)
+		row.submitted = int(row.submitted or 0)
+		row.draft = int(row.draft or 0)
+		row.title_count = int(row.title_count or 0)
+		if row.title_count == 1 and row.award_title:
+			row.label = row.award_title
+		else:
+			row.label = row.award_type
+		if row.submitted == row.employees:
+			row.status = "Submitted"
+		elif row.draft == row.employees:
+			row.status = "Draft"
+		else:
+			row.status = "Mixed"
+	return rows

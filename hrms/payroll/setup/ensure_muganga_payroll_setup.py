@@ -85,7 +85,7 @@ def _employee_fields() -> list[dict]:
 			"label": "RPF",
 			"fieldtype": "Currency",
 			"insert_after": "payroll_insurance_prime",
-			"description": "Type the monthly RPF amount. Leave 0 if none.",
+			"description": "",
 		},
 		{
 			"fieldname": "payroll_has_brd_loan",
@@ -115,7 +115,8 @@ def _employee_fields() -> list[dict]:
 			"label": "Generate payroll",
 			"fieldtype": "Button",
 			"insert_after": "payroll_compulsory_saving_account",
-			"description": "Uses this employee's Staff payroll package, loans, and lumpsum. No Excel upload.",
+			"hidden": 1,
+			"description": "",
 		},
 		{
 			"fieldname": "muganga_loans_section",
@@ -123,6 +124,7 @@ def _employee_fields() -> list[dict]:
 			"fieldtype": "Section Break",
 			"insert_after": "generate_employee_payroll",
 			"collapsible": 1,
+			"hidden": 1,
 		},
 		{
 			"fieldname": "payroll_loans",
@@ -130,6 +132,7 @@ def _employee_fields() -> list[dict]:
 			"fieldtype": "Table",
 			"options": "Employee Payroll Loan",
 			"insert_after": "muganga_loans_section",
+			"hidden": 1,
 		},
 		{
 			"fieldname": "muganga_lumpsum_section",
@@ -151,7 +154,7 @@ def _employee_fields() -> list[dict]:
 			"fieldtype": "Currency",
 			"insert_after": "receives_lumpsum",
 			"depends_on": "receives_lumpsum",
-			"description": "Gross lumpsum for this employee. Each person has their own amount.",
+			"description": "",
 		},
 		{
 			"fieldname": "muganga_signoff_section",
