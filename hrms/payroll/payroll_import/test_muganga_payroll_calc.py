@@ -47,10 +47,10 @@ def test_staff_row_angelique_sample():
 	assert abs(out["cbhi"] - 4003.5) < 0.01
 	assert abs(out["net_salary"] - 796696.5) < 0.01
 	assert round_rwf(out["brd_loan"]) == 96_000
-	assert round_rwf(out["muganga_sacco_social_fund"]) == 5_000
-	assert abs(out["net_paid"] - 695696.5) < 0.01
-	assert abs(out["compulsory_saving"] - 34784.825) < 0.01
-	assert abs(out["take_home"] - 660911.675) < 0.01
+	assert round_rwf(out["muganga_sacco_social_fund"]) == 4_000
+	assert abs(out["net_paid"] - 696696.5) < 0.01
+	assert abs(out["compulsory_saving"] - 34834.825) < 0.01
+	assert abs(out["take_home"] - 661861.675) < 0.01
 
 
 def test_lumpsum_flat_paye_and_pension_only():

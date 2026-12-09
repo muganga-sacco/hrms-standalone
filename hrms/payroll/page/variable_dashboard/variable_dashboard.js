@@ -177,7 +177,7 @@ hrms.VariableDashboard = class VariableDashboard {
 			this.host.html(
 				`<div class="empty-state">${__(
 					"No submitted variable pay for {0}. Import Excel from Payroll Excel Upload, sheet type Variable.",
-					[applied.payroll_month || ""]
+					[this.payroll_month_label(applied.payroll_month)]
 				)}</div>`
 			);
 			return;
@@ -187,7 +187,7 @@ hrms.VariableDashboard = class VariableDashboard {
 			sheets.length > 1
 				? `<div class="sheet-filter-hint">${__(
 						"{0} variable pays in {1}. Each one is shown as its own sheet.",
-						[sheets.length, applied.payroll_month || ""]
+						[sheets.length, this.payroll_month_label(applied.payroll_month)]
 				  )}</div>`
 				: "";
 		this.host.html(`
@@ -305,12 +305,20 @@ hrms.VariableDashboard = class VariableDashboard {
 		</tr>`;
 	}
 
+	payroll_month_label(value) {
+		const match = String(value || "").match(/^(\d{4}-\d{2})/);
+		return match ? match[1] : String(value || "");
+	}
+
 	fmt(val) {
 		const n = parseFloat(val) || 0;
 		if (!n) {
 			return "-";
 		}
-		return frappe.format(n, { fieldtype: "Float", precision: 0 });
+		return n.toLocaleString("en-US", {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		});
 	}
 
 	esc(val) {

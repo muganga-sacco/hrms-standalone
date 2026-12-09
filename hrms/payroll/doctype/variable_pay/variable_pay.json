@@ -1,0 +1,126 @@
+{
+ "actions": [],
+ "autoname": "format:HR-VP-{YYYY}-{#####}",
+ "creation": "2026-12-04 06:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "variable_pay_type",
+  "column_break_1",
+  "payroll_year",
+  "payroll_month_name",
+  "payroll_month",
+  "employees_section",
+  "employees",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "variable_pay_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Variable pay",
+   "options": "Variable Pay Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payroll_year",
+   "fieldtype": "Select",
+   "label": "Year",
+   "options": "2024\n2025\n2026\n2027\n2028",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payroll_month_name",
+   "fieldtype": "Select",
+   "label": "Month",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payroll_month",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Payroll Month",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "employees_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "employees",
+   "fieldtype": "Table",
+   "label": "Employees",
+   "options": "Variable Pay Employee"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Variable Pay",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-09 00:50:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Variable Pay",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR User",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "DAF"
+  },
+  {
+   "read": 1,
+   "role": "MD"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "variable_pay_type",
+ "track_changes": 1
+}

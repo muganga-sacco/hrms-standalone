@@ -411,7 +411,10 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				<span class="indicator-pill ${status === "Approved" ? "green" : status === "Rejected" ? "red" : "orange"}">
 					${__(status)}
 				</span>
-				<span>${__("Payroll must be approved before payslip requests.")}</span>
+				<span>${__(
+					"{0} must be approved before payslip requests.",
+					[this.approval_sheet_label(approval.payroll_sheet_type || data.payroll_sheet_type)]
+				)}</span>
 				${buttons.join("")}
 			</div>
 		`);
@@ -466,7 +469,7 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		}
 		if (!data.rows || !data.rows.length) {
 			const applied = data.filters_applied || {};
-			const month = applied.payroll_month || "";
+			const month = this.payroll_month_label(applied.payroll_month);
 			const sheet = applied.payroll_sheet_type || "";
 			this.sheet_host.html(
 				`<div class="empty-state">${__(
@@ -503,33 +506,33 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				<table class="payroll-sheet">
 					<thead>
 						<tr>
-							<th rowspan="3">S/N</th>
-							<th rowspan="3">ID NUMBER</th>
-							<th rowspan="3">NAMES</th>
-							<th rowspan="3">Date of Joining</th>
-							<th rowspan="3">DEPARTMENT</th>
-							<th rowspan="3">POSITION</th>
-							<th rowspan="3">Basic salary</th>
-							<th rowspan="3">Transport allowance CRO</th>
-							<th rowspan="3">ITC allowance</th>
-							<th rowspan="3">ICT allowance</th>
-							<th rowspan="3">Gross Salary</th>
-							<th rowspan="3">PAYE(PAY AS YOU EARN)</th>
+							<th rowspan="3" class="txt">S/N</th>
+							<th rowspan="3" class="txt">ID NUMBER</th>
+							<th rowspan="3" class="txt">NAMES</th>
+							<th rowspan="3" class="txt">Date of Joining</th>
+							<th rowspan="3" class="txt">DEPARTMENT</th>
+							<th rowspan="3" class="txt">POSITION</th>
+							<th rowspan="3" class="num">Basic salary</th>
+							<th rowspan="3" class="num">Transport allowance CRO</th>
+							<th rowspan="3" class="num">ITC allowance</th>
+							<th rowspan="3" class="num">ICT allowance</th>
+							<th rowspan="3" class="num">Gross Salary</th>
+							<th rowspan="3" class="num">PAYE(PAY AS YOU EARN)</th>
 							<th colspan="5" class="hdr-rssb">RSSB CONTRIBUTIONS</th>
-							<th rowspan="3">Net before CBHI</th>
-							<th rowspan="3">RSSB CBHI Scheme 0.5%</th>
-							<th rowspan="3" class="col-yellow">Net Salary</th>
-							<th rowspan="3" class="col-yellow">Net Salary</th>
-							<th rowspan="3">MUGANGA SACCO SOCIAL FUND</th>
-							<th rowspan="3">RPF</th>
-							<th rowspan="3">BRD Scholar loan Repayment</th>
-							<th rowspan="3">Sport Subscription reimbursement</th>
+							<th rowspan="3" class="num">Net before CBHI</th>
+							<th rowspan="3" class="num">RSSB CBHI Scheme 0.5%</th>
+							<th rowspan="3" class="num col-yellow">Net Salary</th>
+							<th rowspan="3" class="num col-yellow">Net Salary</th>
+							<th rowspan="3" class="num">MUGANGA SACCO SOCIAL FUND</th>
+							<th rowspan="3" class="num">RPF</th>
+							<th rowspan="3" class="num">BRD Scholar loan Repayment</th>
+							<th rowspan="3" class="num">Sport Subscription reimbursement</th>
 							<th colspan="2" class="hdr-insurance" rowspan="2">INSURANCE DEDUCTIONS</th>
-							<th rowspan="3" class="col-yellow">Net paid</th>
-							<th rowspan="3" class="col-yellow">Net paid</th>
-							<th rowspan="3" class="col-green">Compulsory Saving</th>
+							<th rowspan="3" class="num col-yellow">Net paid</th>
+							<th rowspan="3" class="num col-yellow">Net paid</th>
+							<th rowspan="3" class="num col-green">Compulsory Saving</th>
 							<th rowspan="3" class="col-green">Compulsory saving Account</th>
-							<th rowspan="3" class="col-green">Take home</th>
+							<th rowspan="3" class="num col-green">Take home</th>
 							<th rowspan="3">Account Number</th>
 							<th rowspan="3">Beneficiary Bank</th>
 						</tr>
@@ -538,13 +541,13 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 							<th colspan="2" class="hdr-rssb-sub">MATERNITY LEAVE BENEFITS</th>
 						</tr>
 						<tr>
-							<th class="hdr-rssb">Pension Employee 6%</th>
-							<th class="hdr-rssb">Pension Employer 6%</th>
-							<th class="hdr-rssb-sub">OH Employer 2%</th>
-							<th class="hdr-rssb-sub">Employee 0,3%</th>
-							<th class="hdr-rssb-sub">Employer 0,3%</th>
-							<th class="hdr-insurance">Sanlam</th>
-							<th class="hdr-insurance">Prime</th>
+							<th class="num hdr-rssb">Pension Employee 6%</th>
+							<th class="num hdr-rssb">Pension Employer 6%</th>
+							<th class="num hdr-rssb-sub">OH Employer 2%</th>
+							<th class="num hdr-rssb-sub">Employee 0,3%</th>
+							<th class="num hdr-rssb-sub">Employer 0,3%</th>
+							<th class="num hdr-insurance">Sanlam</th>
+							<th class="num hdr-insurance">Prime</th>
 						</tr>
 					</thead>
 					<tbody>${rows_html}</tbody>
@@ -588,7 +591,10 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			applied.payroll_month && applied.payroll_sheet_type
 				? `<div class="sheet-filter-hint">${__(
 						"Showing {0} · {1}",
-						[applied.payroll_sheet_type, applied.payroll_month]
+						[
+							applied.payroll_sheet_type,
+							this.payroll_month_label(applied.payroll_month),
+						]
 				  )}</div>`
 				: "";
 		const signed_links = (data.signed_payrolls || [])
@@ -623,22 +629,22 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				<table class="payroll-sheet payroll-sheet-lumpsum">
 					<thead>
 						<tr>
-							<th rowspan="2">S/N</th>
-							<th rowspan="2">ID NUMBER</th>
-							<th rowspan="2">NAMES</th>
-							<th rowspan="2">Date of Joining</th>
-							<th rowspan="2">DEPARTMENT</th>
-							<th rowspan="2">POSITION</th>
-							<th rowspan="2">Gross Lumpsum</th>
-							<th rowspan="2">PAYE(PAY AS YOU EARN)</th>
+							<th rowspan="2" class="txt">S/N</th>
+							<th rowspan="2" class="txt">ID NUMBER</th>
+							<th rowspan="2" class="txt">NAMES</th>
+							<th rowspan="2" class="txt">Date of Joining</th>
+							<th rowspan="2" class="txt">DEPARTMENT</th>
+							<th rowspan="2" class="txt">POSITION</th>
+							<th rowspan="2" class="num">Gross Lumpsum</th>
+							<th rowspan="2" class="num">PAYE(PAY AS YOU EARN)</th>
 							<th colspan="2" class="hdr-rssb">RSSB CONTRIBUTIONS</th>
-							<th rowspan="2" class="col-yellow">Net Salary</th>
+							<th rowspan="2" class="num col-yellow">Net Salary</th>
 							<th rowspan="2">Account Number</th>
 							<th rowspan="2" class="col-green">Beneficiary Bank</th>
 						</tr>
 						<tr>
-							<th class="hdr-rssb">Pension Employee 6%</th>
-							<th class="hdr-rssb">Pension Employer 6%</th>
+							<th class="num hdr-rssb">Pension Employee 6%</th>
+							<th class="num hdr-rssb">Pension Employer 6%</th>
 						</tr>
 					</thead>
 					<tbody>${rows_html}</tbody>
@@ -659,7 +665,10 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			this.sheet_host.html(
 				`<div class="empty-state">${__(
 					"No submitted payroll for {0} ({1}). Import Excel or choose another month.",
-					[applied.payroll_month || "", applied.payroll_sheet_type || "Variable"]
+					[
+						this.payroll_month_label(applied.payroll_month),
+						applied.payroll_sheet_type || "Variable",
+					]
 				)}</div>`
 			);
 			return;
@@ -688,19 +697,19 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				<table class="payroll-sheet">
 					<thead>
 						<tr>
-							<th rowspan="3">S/N</th>
-							<th rowspan="3">ID NUMBER</th>
-							<th rowspan="3">NAMES</th>
-							<th rowspan="3">Date of Joining</th>
-							<th rowspan="3">DEPARTMENT</th>
-							<th rowspan="3">POSITION</th>
-							<th rowspan="3">Basic salary</th>
-							<th rowspan="3">Gross Salary</th>
-							<th rowspan="3">PAYE(PAY AS YOU EARN)</th>
+							<th rowspan="3" class="txt">S/N</th>
+							<th rowspan="3" class="txt">ID NUMBER</th>
+							<th rowspan="3" class="txt">NAMES</th>
+							<th rowspan="3" class="txt">Date of Joining</th>
+							<th rowspan="3" class="txt">DEPARTMENT</th>
+							<th rowspan="3" class="txt">POSITION</th>
+							<th rowspan="3" class="num">Basic salary</th>
+							<th rowspan="3" class="num">Gross Salary</th>
+							<th rowspan="3" class="num">PAYE(PAY AS YOU EARN)</th>
 							<th colspan="5" class="hdr-rssb">RSSB CONTRIBUTIONS</th>
-							<th rowspan="3">Net before CBHI</th>
-							<th rowspan="3">RSSB CBHI Scheme 0.5%</th>
-							<th rowspan="3" class="col-yellow">Net Take-home Salary</th>
+							<th rowspan="3" class="num">Net before CBHI</th>
+							<th rowspan="3" class="num">RSSB CBHI Scheme 0.5%</th>
+							<th rowspan="3" class="num col-yellow">Net Take-home Salary</th>
 							<th rowspan="3">Account Number</th>
 							<th rowspan="3" class="col-green">Beneficiary Bank</th>
 						</tr>
@@ -709,11 +718,11 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 							<th colspan="2" class="hdr-rssb-sub">MATERNITY LEAVE BENEFITS</th>
 						</tr>
 						<tr>
-							<th class="hdr-rssb">Pension Employee 6%</th>
-							<th class="hdr-rssb">Pension Employer 6%</th>
-							<th class="hdr-rssb-sub">OH Employer 2%</th>
-							<th class="hdr-rssb-sub">Employee 0,3%</th>
-							<th class="hdr-rssb-sub">Employer 0,3%</th>
+							<th class="num hdr-rssb">Pension Employee 6%</th>
+							<th class="num hdr-rssb">Pension Employer 6%</th>
+							<th class="num hdr-rssb-sub">OH Employer 2%</th>
+							<th class="num hdr-rssb-sub">Employee 0,3%</th>
+							<th class="num hdr-rssb-sub">Employer 0,3%</th>
 						</tr>
 					</thead>
 					<tbody>${rows_html}</tbody>
@@ -730,12 +739,12 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 	render_variable_data_row(row) {
 		const take_home = flt(row.take_home) || flt(row.net_salary);
 		return `<tr>
-			<td>${row.sn}</td>
-			<td>${this.esc(row.employee_id_number)}</td>
-			<td>${this.esc(row.employee_name)}</td>
-			<td>${this.esc(row.date_of_joining)}</td>
-			<td>${this.esc(row.department)}</td>
-			<td>${this.esc(row.position)}</td>
+			<td class="txt">${row.sn}</td>
+			<td class="txt">${this.esc(row.employee_id_number)}</td>
+			<td class="txt">${this.esc(row.employee_name)}</td>
+			<td class="txt">${this.esc(row.date_of_joining)}</td>
+			<td class="txt">${this.esc(row.department)}</td>
+			<td class="txt">${this.esc(row.position)}</td>
 			<td class="num">${this.fmt(row.basic_salary)}</td>
 			<td class="num">${this.fmt(row.gross_salary)}</td>
 			<td class="num">${this.fmt(row.paye)}</td>
@@ -774,12 +783,12 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 
 	render_lumpsum_data_row(row) {
 		return `<tr>
-			<td>${row.sn}</td>
-			<td>${this.esc(row.employee_id_number)}</td>
-			<td>${this.esc(row.employee_name)}</td>
-			<td>${this.esc(row.date_of_joining)}</td>
-			<td>${this.esc(row.department)}</td>
-			<td>${this.esc(row.position)}</td>
+			<td class="txt">${row.sn}</td>
+			<td class="txt">${this.esc(row.employee_id_number)}</td>
+			<td class="txt">${this.esc(row.employee_name)}</td>
+			<td class="txt">${this.esc(row.date_of_joining)}</td>
+			<td class="txt">${this.esc(row.department)}</td>
+			<td class="txt">${this.esc(row.position)}</td>
 			<td class="num">${this.fmt(row.gross_salary)}</td>
 			<td class="num">${this.fmt(row.paye)}</td>
 			<td class="num hdr-rssb">${this.fmt(row.pension_employee)}</td>
@@ -806,12 +815,12 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 
 	render_data_row(row) {
 		return `<tr>
-			<td>${row.sn}</td>
-			<td>${this.esc(row.employee_id_number)}</td>
-			<td>${this.esc(row.employee_name)}</td>
-			<td>${this.esc(row.date_of_joining)}</td>
-			<td>${this.esc(row.department)}</td>
-			<td>${this.esc(row.position)}</td>
+			<td class="txt">${row.sn}</td>
+			<td class="txt">${this.esc(row.employee_id_number)}</td>
+			<td class="txt">${this.esc(row.employee_name)}</td>
+			<td class="txt">${this.esc(row.date_of_joining)}</td>
+			<td class="txt">${this.esc(row.department)}</td>
+			<td class="txt">${this.esc(row.position)}</td>
 			${this.num_cells(row, [
 				"basic_salary",
 				"transport_allowance",
@@ -960,6 +969,24 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		);
 	}
 
+	payroll_month_label(value) {
+		const match = String(value || "").match(/^(\d{4}-\d{2})/);
+		return match ? match[1] : String(value || "");
+	}
+
+	approval_sheet_label(sheet) {
+		if (sheet === "Variable") {
+			return __("Variable pay");
+		}
+		if (sheet === "Lumpsum") {
+			return __("Lumpsum");
+		}
+		if (sheet === "Staff Payroll") {
+			return __("Staff Payroll");
+		}
+		return __(sheet || "Payroll");
+	}
+
 	num_cells(row, fields) {
 		return fields.map((f) => `<td class="num">${this.fmt(row[f])}</td>`).join("");
 	}
@@ -969,7 +996,10 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		if (!n) {
 			return "-";
 		}
-		return frappe.format(n, { fieldtype: "Float", precision: 0 });
+		return n.toLocaleString("en-US", {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		});
 	}
 
 	esc(val) {

@@ -53,7 +53,19 @@ DATA_COLUMNS: list[tuple[str | None, str, bool]] = [
 	("bank", "Beneficiary Bank", False),
 ]
 
+MONEY_FORMAT = "#,##0.00"
 YELLOW_HEADERS = {"Net Salary", "Net paid"}
+TEXT_HEADERS = {
+	"S/N",
+	"ID NUMBER",
+	"NAMES",
+	"Date of Joining",
+	"DEPARTMENT",
+	"POSITION",
+	"Account Number",
+	"Beneficiary Bank",
+	"Compulsory saving Account",
+}
 GREEN_HEADERS = {"Take home", "Compulsory Saving", "Compulsory saving Account"}
 RSSB_LABELS = {
 	"Pension Employee 6%",
@@ -67,44 +79,44 @@ INSURANCE_LABELS = {"Sanlam", "Prime"}
 # Column letters match DATA_COLUMNS starting at B (S/N is A).
 # Statutory cells use the same formulas as Muganga's Staff / Lumpsum / Variable workbooks.
 STAFF_PAYE_FORMULA = (
-	'=IF(K{r}<=60000,0,IF(K{r}<100000,(K{r}-60000)*10%,'
-	'IF(K{r}<200000,4000+(K{r}-100000)*20%,IF(K{r}>200000,24000+(K{r}-200000)*30%))))'
+	'=ROUND(IF(K{r}<=60000,0,IF(K{r}<100000,(K{r}-60000)*10%,'
+	'IF(K{r}<200000,4000+(K{r}-100000)*20%,IF(K{r}>200000,24000+(K{r}-200000)*30%)))),2)'
 )
 STAFF_FORMULAS = {
-	11: "=G{r}+H{r}+I{r}+J{r}",
+	11: "=ROUND(G{r}+H{r}+I{r}+J{r},2)",
 	12: STAFF_PAYE_FORMULA,
-	13: "=K{r}*6%",
-	14: "=K{r}*6%",
-	15: "=(K{r}-H{r})*2%",
-	16: "=(K{r}-H{r})*0.3%",
-	17: "=(K{r}-H{r})*0.3%",
-	18: "=K{r}-L{r}-M{r}-P{r}",
-	19: "=R{r}*0.5%",
-	20: "=R{r}-S{r}",
+	13: "=ROUND(K{r}*6%,2)",
+	14: "=ROUND(K{r}*6%,2)",
+	15: "=ROUND((K{r}-H{r})*2%,2)",
+	16: "=ROUND((K{r}-H{r})*0.3%,2)",
+	17: "=ROUND((K{r}-H{r})*0.3%,2)",
+	18: "=ROUND(K{r}-L{r}-M{r}-P{r},2)",
+	19: "=ROUND(R{r}*0.5%,2)",
+	20: "=ROUND(R{r}-S{r},2)",
 	21: "=T{r}",
-	22: "=IF(K{r}<=300000,1000,IF(K{r}<=500000,2000,IF(K{r}<=700000,3000,IF(K{r}<=1000000,4000,5000))))",
-	28: "=T{r}-V{r}-W{r}-X{r}-Y{r}-Z{r}-AA{r}",
+	22: "=IF(T{r}<=300000,1000,IF(T{r}<=500000,2000,IF(T{r}<=700000,3000,IF(T{r}<=1000000,4000,5000))))",
+	28: "=ROUND(T{r}-V{r}-W{r}-X{r}-Y{r}-Z{r}-AA{r},2)",
 	29: "=AB{r}",
-	30: "=AC{r}*5%",
-	32: "=AC{r}-AD{r}",
+	30: "=ROUND(AC{r}*5%,2)",
+	32: "=ROUND(AC{r}-AD{r},2)",
 }
 LUMPSUM_FORMULAS = {
-	8: "=G{r}*30%",
-	9: "=G{r}*6%",
-	10: "=G{r}*6%",
-	11: "=G{r}-H{r}-I{r}",
+	8: "=ROUND(G{r}*30%,2)",
+	9: "=ROUND(G{r}*6%,2)",
+	10: "=ROUND(G{r}*6%,2)",
+	11: "=ROUND(G{r}-H{r}-I{r},2)",
 }
 VARIABLE_FORMULAS = {
 	8: "=G{r}",
-	9: "=H{r}*30%",
-	10: "=H{r}*6%",
-	11: "=H{r}*6%",
-	12: "=H{r}*2%",
-	13: "=H{r}*0.3%",
-	14: "=H{r}*0.3%",
-	15: "=H{r}-I{r}-J{r}-M{r}",
-	16: "=O{r}*0.5%",
-	17: "=O{r}-P{r}",
+	9: "=ROUND(H{r}*30%,2)",
+	10: "=ROUND(H{r}*6%,2)",
+	11: "=ROUND(H{r}*6%,2)",
+	12: "=ROUND(H{r}*2%,2)",
+	13: "=ROUND(H{r}*0.3%,2)",
+	14: "=ROUND(H{r}*0.3%,2)",
+	15: "=ROUND(H{r}-I{r}-J{r}-M{r},2)",
+	16: "=ROUND(O{r}*0.5%,2)",
+	17: "=ROUND(O{r}-P{r},2)",
 }
 
 LUMPSUM_DATA_COLUMNS: list[tuple[str | None, str, bool]] = [
@@ -203,7 +215,12 @@ def build_payroll_month_excel(
 
 	def style_header(cell, fill=None):
 		cell.font = header_font
-		cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+		horizontal = _header_horizontal(cell.value)
+		cell.alignment = Alignment(
+			horizontal=horizontal,
+			vertical="center",
+			wrap_text=cell.value not in TEXT_HEADERS,
+		)
 		cell.border = border
 		cell.fill = fill or header_fill
 
@@ -256,19 +273,24 @@ def build_payroll_month_excel(
 	# Data
 	row_num = data_start
 	for sn, record in enumerate(records, start=1):
-		ws.cell(row=row_num, column=1, value=sn).border = border
+		sn_cell = ws.cell(row=row_num, column=1, value=sn)
+		sn_cell.border = border
+		sn_cell.alignment = Alignment(horizontal="left", vertical="center")
 		for cidx, (field, col_label, is_num) in enumerate(DATA_COLUMNS, start=2):
 			cell = ws.cell(row=row_num, column=cidx)
 			cell.border = border
 			formula = STAFF_FORMULAS.get(cidx)
 			if cidx == 24 and flt(record.get("brd_loan")):
-				formula = "=K{r}*8%"
+				formula = "=ROUND(K{r}*8%,2)"
 			if formula:
 				cell.value = formula.format(r=row_num)
 			else:
 				cell.value = _export_input_value(record, field, is_num)
 			if is_num:
-				cell.number_format = "#,##0"
+				cell.number_format = MONEY_FORMAT
+				cell.alignment = Alignment(horizontal="right", vertical="center")
+			else:
+				cell.alignment = Alignment(horizontal="left", vertical="center")
 			if col_label in YELLOW_HEADERS:
 				cell.fill = yellow_fill
 			elif col_label in GREEN_HEADERS:
@@ -325,8 +347,8 @@ def build_payroll_month_excel(
 	row_num = _append_sheet_footer(ws, row_num, footer, last_col)
 
 	ws.column_dimensions["A"].width = 5
-	for i in range(2, last_col + 1):
-		ws.column_dimensions[get_column_letter(i)].width = 11
+	for i, (_field, _label, is_num) in enumerate(DATA_COLUMNS, start=2):
+		ws.column_dimensions[get_column_letter(i)].width = 14 if is_num else 16
 
 	buffer = io.BytesIO()
 	wb.save(buffer)
@@ -402,7 +424,12 @@ def build_lumpsum_month_excel(payroll_month: str, company: str | None = None) ->
 
 	def style_header(cell, fill=None):
 		cell.font = header_font
-		cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+		horizontal = _header_horizontal(cell.value)
+		cell.alignment = Alignment(
+			horizontal=horizontal,
+			vertical="center",
+			wrap_text=cell.value not in TEXT_HEADERS,
+		)
 		cell.border = border
 		cell.fill = fill or header_fill
 
@@ -431,7 +458,9 @@ def build_lumpsum_month_excel(payroll_month: str, company: str | None = None) ->
 
 	row_num = data_start
 	for sn, record in enumerate(records, start=1):
-		ws.cell(row=row_num, column=1, value=sn).border = border
+		sn_cell = ws.cell(row=row_num, column=1, value=sn)
+		sn_cell.border = border
+		sn_cell.alignment = Alignment(horizontal="left", vertical="center")
 		for cidx, (field, col_label, is_num) in enumerate(LUMPSUM_DATA_COLUMNS, start=2):
 			cell = ws.cell(row=row_num, column=cidx)
 			cell.border = border
@@ -441,7 +470,10 @@ def build_lumpsum_month_excel(payroll_month: str, company: str | None = None) ->
 			else:
 				cell.value = _export_input_value(record, field, is_num)
 			if is_num:
-				cell.number_format = "#,##0"
+				cell.number_format = MONEY_FORMAT
+				cell.alignment = Alignment(horizontal="right", vertical="center")
+			else:
+				cell.alignment = Alignment(horizontal="left", vertical="center")
 			if col_label == "Net Salary":
 				cell.fill = yellow_fill
 			elif col_label == "Beneficiary Bank":
@@ -467,8 +499,8 @@ def build_lumpsum_month_excel(payroll_month: str, company: str | None = None) ->
 	row_num = _append_sheet_footer(ws, row_num, footer, last_col)
 
 	ws.column_dimensions["A"].width = 5
-	for i in range(2, last_col + 1):
-		ws.column_dimensions[get_column_letter(i)].width = 11
+	for i, (_field, _label, is_num) in enumerate(LUMPSUM_DATA_COLUMNS, start=2):
+		ws.column_dimensions[get_column_letter(i)].width = 14 if is_num else 16
 
 	buffer = io.BytesIO()
 	wb.save(buffer)
@@ -496,6 +528,22 @@ VARIABLE_COLUMNS: list[tuple[str, str, bool]] = [
 	("account_number", "Account Number", False),
 	("bank", "Beneficiary Bank", False),
 ]
+
+NUM_HEADERS = {
+	label
+	for columns in (DATA_COLUMNS, LUMPSUM_DATA_COLUMNS, VARIABLE_COLUMNS)
+	for _field, label, is_num in columns
+	if is_num
+}
+
+
+def _header_horizontal(value) -> str:
+	if value in TEXT_HEADERS:
+		return "left"
+	if value in NUM_HEADERS:
+		return "right"
+	return "center"
+
 
 _VARIABLE_RSSB = {
 	"Pension Employee 6%",
@@ -612,7 +660,12 @@ def _write_variable_sheet(ws, records: list[dict], title: str, month, company: s
 
 	def style_header(cell, fill=None):
 		cell.font = header_font
-		cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+		horizontal = _header_horizontal(cell.value)
+		cell.alignment = Alignment(
+			horizontal=horizontal,
+			vertical="center",
+			wrap_text=cell.value not in TEXT_HEADERS,
+		)
 		cell.border = border
 		cell.fill = fill or header_fill
 
@@ -643,8 +696,8 @@ def _write_variable_sheet(ws, records: list[dict], title: str, month, company: s
 		row_num = data_start + sn - 1
 		cell = ws.cell(row=row_num, column=1, value=sn)
 		cell.border = border
-		cell.alignment = Alignment(horizontal="center")
-		for col, (field, _label, is_num) in enumerate(VARIABLE_COLUMNS, start=2):
+		cell.alignment = Alignment(horizontal="left", vertical="center")
+		for col, (field, col_label, is_num) in enumerate(VARIABLE_COLUMNS, start=2):
 			cell = ws.cell(row=row_num, column=col)
 			cell.border = border
 			formula = VARIABLE_FORMULAS.get(col)
@@ -653,7 +706,10 @@ def _write_variable_sheet(ws, records: list[dict], title: str, month, company: s
 			else:
 				cell.value = _export_input_value(record, field, is_num)
 			if is_num:
-				cell.number_format = "#,##0"
+				cell.number_format = MONEY_FORMAT
+				cell.alignment = Alignment(horizontal="right", vertical="center")
+			else:
+				cell.alignment = Alignment(horizontal="left", vertical="center")
 	total_row = data_start + len(records)
 	data_end = total_row - 1
 	ws.merge_cells(start_row=total_row, start_column=2, end_row=total_row, end_column=6)
@@ -672,7 +728,7 @@ def _write_variable_sheet(ws, records: list[dict], title: str, month, company: s
 		if is_num and field not in ("account_number",):
 			letter = get_column_letter(col)
 			cell.value = f"=SUM({letter}{data_start}:{letter}{data_end})"
-			cell.number_format = "#,##0"
+			cell.number_format = MONEY_FORMAT
 
 	footer = _export_footer(company, month, payroll_excel_upload, payroll_sheet_type="Variable")
 	_append_sheet_footer(ws, total_row, footer, last_col)
@@ -807,7 +863,7 @@ def _write_total_row(
 				cell.value = f"=SUM({letter}{sum_start}:{letter}{sum_end})"
 			elif totals and cidx in totals:
 				cell.value = round(totals[cidx], 2)
-			cell.number_format = "#,##0"
+			cell.number_format = MONEY_FORMAT
 		if col_label in YELLOW_HEADERS:
 			cell.fill = yellow_fill
 		elif col_label in GREEN_HEADERS:

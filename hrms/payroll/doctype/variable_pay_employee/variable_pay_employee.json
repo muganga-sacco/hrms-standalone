@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 06:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "employee_name",
+  "employee_number",
+  "date_of_joining",
+  "months_in_company",
+  "performance_score",
+  "gross_salary",
+  "gross_bonus",
+  "not_eligible",
+  "reason",
+  "payroll_award"
+ ],
+ "fields": [
+  {
+   "columns": 2,
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "columns": 3,
+   "fetch_from": "employee.employee_name",
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employee_number",
+   "fieldtype": "Data",
+   "label": "Employee Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "date_of_joining",
+   "fieldtype": "Date",
+   "label": "Date of Joining",
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "months_in_company",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Months",
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "performance_score",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Score",
+   "read_only": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "gross_salary",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Gross salary",
+   "read_only": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "gross_bonus",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Gross bonus",
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "default": "0",
+   "fieldname": "not_eligible",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Not eligible"
+  },
+  {
+   "columns": 2,
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Reason"
+  },
+  {
+   "fieldname": "payroll_award",
+   "fieldtype": "Link",
+   "label": "Variable pay line",
+   "options": "Payroll Award",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-08 23:35:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Variable Pay Employee",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

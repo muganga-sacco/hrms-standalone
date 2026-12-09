@@ -1,0 +1,150 @@
+{
+ "actions": [],
+ "autoname": "field:type_name",
+ "creation": "2026-12-04 06:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "type_name",
+  "active",
+  "formula",
+  "column_break_1",
+  "service_comparison",
+  "service_months",
+  "use_performance_score",
+  "minimum_performance",
+  "fixed_percent",
+  "fixed_amount",
+  "months_section",
+  "months",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "type_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Variable pay",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Active"
+  },
+  {
+   "default": "Percent of gross salary",
+   "fieldname": "formula",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Gross bonus",
+   "options": "Percent of gross salary\nFull gross salary\nFixed amount",
+   "reqd": 1,
+   "description": "Percent of gross salary uses the performance score as the percent (80 pays 80% of gross). Full gross salary pays the staff gross. Fixed amount pays the same amount to everyone who qualifies."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "At least",
+   "fieldname": "service_comparison",
+   "fieldtype": "Select",
+   "label": "Time in the company",
+   "options": "More than\nAt least",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "service_months",
+   "fieldtype": "Int",
+   "label": "Months",
+   "description": "Performance bonus uses More than 6 months. Fidelity bonus uses At least 60 months (5 years). 0 means no service rule."
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.formula=='Percent of gross salary'",
+   "fieldname": "use_performance_score",
+   "fieldtype": "Check",
+   "label": "Use the employee performance score"
+  },
+  {
+   "default": "70",
+   "depends_on": "eval:doc.use_performance_score",
+   "fieldname": "minimum_performance",
+   "fieldtype": "Float",
+   "label": "Minimum performance score",
+   "description": "The employee is listed only when their score on Employee is at least this number."
+  },
+  {
+   "depends_on": "eval:doc.formula=='Percent of gross salary' && !doc.use_performance_score",
+   "fieldname": "fixed_percent",
+   "fieldtype": "Float",
+   "label": "Percent of gross salary",
+   "description": "Used when this type does not read the employee performance score."
+  },
+  {
+   "depends_on": "eval:doc.formula=='Fixed amount'",
+   "fieldname": "fixed_amount",
+   "fieldtype": "Currency",
+   "label": "Fixed gross bonus"
+  },
+  {
+   "fieldname": "months_section",
+   "fieldtype": "Section Break",
+   "label": "Months this pay can be generated",
+   "description": "Leave this empty to allow any month. Add a month when this variable pay is only paid then."
+  },
+  {
+   "fieldname": "months",
+   "fieldtype": "Table",
+   "label": "Months",
+   "options": "Variable Pay Type Month"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-04 06:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Variable Pay Type",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "HR User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "DAF"
+  },
+  {
+   "read": 1,
+   "role": "MD"
+  }
+ ],
+ "sort_field": "type_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "type_name",
+ "track_changes": 1
+}

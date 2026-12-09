@@ -6,8 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import quote
 
 import frappe
@@ -258,10 +257,34 @@ def _normalize_footer(footer: dict | None) -> dict | None:
 	return {"date_line": date_line, "place": place, "signatures": clean_sigs}
 
 
-def payroll_month_footer_date(payroll_month) -> date:
+def previous_working_payment_date(year: int, month: int, holidays: set[date] | None = None) -> date:
+	"""Pay day is the 25th. If that day is a weekend or a holiday, use the working day before it."""
+	closed = holidays or set()
+	candidate = date(year, month, 25)
+	while candidate.weekday() >= 5 or candidate in closed:
+		candidate -= timedelta(days=1)
+	return candidate
+
+
+def _company_holiday_dates(company: str | None, pay_on: date) -> set[date]:
+	if not company or not frappe.db.exists("DocType", "Company"):
+		return set()
+	holiday_list = frappe.db.get_value("Company", company, "default_holiday_list")
+	if not holiday_list:
+		return set()
+	start = pay_on - timedelta(days=21)
+	rows = frappe.get_all(
+		"Holiday",
+		filters={"parent": holiday_list, "holiday_date": ["between", [start, pay_on]]},
+		pluck="holiday_date",
+	)
+	return {getdate(row) for row in rows}
+
+
+def payroll_month_footer_date(payroll_month, company: str | None = None) -> date:
 	month = getdate(payroll_month)
-	last_day = monthrange(month.year, month.month)[1]
-	return date(month.year, month.month, last_day)
+	pay_on = date(month.year, month.month, 25)
+	return previous_working_payment_date(month.year, month.month, _company_holiday_dates(company, pay_on))
 
 
 def get_payroll_sheet_footer(
@@ -277,17 +300,21 @@ def get_payroll_sheet_footer(
 		)
 
 	stored = _normalize_footer(_load_footer_from_upload(payroll_excel_upload))
+	place = (stored or {}).get("place") or "Kigali"
+	if payroll_month:
+		on_date = payroll_month_footer_date(payroll_month, company)
+	on_date = on_date or date.today()
+	date_line = f"Done at {place}, on {on_date.strftime('%d/%m/%Y')}"
 	if stored:
+		stored["date_line"] = date_line
+		stored["place"] = place
 		stored["company"] = company
 		stored["source"] = "excel_import"
 		return stored
 
-	if payroll_month and not on_date:
-		on_date = payroll_month_footer_date(payroll_month)
-	on_date = on_date or date.today()
 	return {
-		"date_line": f"Done at Kigali, on {on_date.strftime('%d/%m/%Y')}",
-		"place": "Kigali",
+		"date_line": date_line,
+		"place": place,
 		"signatures": [],
 		"company": company,
 		"source": "fallback",

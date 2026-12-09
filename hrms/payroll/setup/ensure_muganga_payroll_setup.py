@@ -21,6 +21,7 @@ def ensure_muganga_payroll_setup():
 	frappe.clear_cache(doctype="Payroll Settings")
 	_seed_payroll_rates()
 	_seed_payroll_logo()
+	_seed_variable_pay_types()
 
 
 def _employee_fields() -> list[dict]:
@@ -157,10 +158,24 @@ def _employee_fields() -> list[dict]:
 			"description": "",
 		},
 		{
+			"fieldname": "muganga_variable_pay_section",
+			"label": "Variable pay",
+			"fieldtype": "Section Break",
+			"insert_after": "payroll_lumpsum_amount",
+			"collapsible": 1,
+		},
+		{
+			"fieldname": "payroll_performance_score",
+			"label": "Performance score",
+			"fieldtype": "Float",
+			"insert_after": "muganga_variable_pay_section",
+			"description": "0 to 100. Performance variable pay pays this percent of gross salary when the score meets the minimum on the variable pay type.",
+		},
+		{
 			"fieldname": "muganga_signoff_section",
 			"label": "Signature",
 			"fieldtype": "Section Break",
-			"insert_after": "payroll_lumpsum_amount",
+			"insert_after": "payroll_performance_score",
 			"collapsible": 1,
 		},
 		{
@@ -338,3 +353,53 @@ def _copy_logo_to_company(file_url: str, company: str | None = None) -> None:
 	if current and _logo_file_exists(current):
 		return
 	frappe.db.set_value("Company", company, "company_logo", file_url, update_modified=False)
+
+
+def _seed_variable_pay_types() -> None:
+	if not frappe.db.exists("DocType", "Variable Pay Type"):
+		return
+	specs = (
+		{
+			"type_name": "Performance Based Bonus",
+			"formula": "Percent of gross salary",
+			"service_comparison": "More than",
+			"service_months": 6,
+			"use_performance_score": 1,
+			"minimum_performance": 70,
+		},
+		{
+			"type_name": "Fidelity Bonus",
+			"formula": "Full gross salary",
+			"service_comparison": "At least",
+			"service_months": 60,
+			"use_performance_score": 0,
+		},
+	)
+	for spec in specs:
+		if frappe.db.exists("Variable Pay Type", spec["type_name"]):
+			continue
+		frappe.get_doc({"doctype": "Variable Pay Type", "active": 1, **spec}).insert(ignore_permissions=True)
+	if frappe.db.table_exists("Workspace Shortcut"):
+		frappe.db.sql(
+			"""
+			DELETE FROM `tabWorkspace Shortcut`
+			WHERE parent = 'Payroll' AND link_to = 'Payroll Award'
+			"""
+		)
+	if frappe.db.table_exists("Workspace Link"):
+		frappe.db.sql(
+			"""
+			UPDATE `tabWorkspace Link`
+			SET label = 'Variable pay lines'
+			WHERE parent = 'Payroll' AND link_to = 'Payroll Award'
+			  AND label IN ('Variable awards', 'Variable Pay')
+			"""
+		)
+		frappe.db.sql(
+			"""
+			UPDATE `tabWorkspace Link`
+			SET label = 'Variable titles'
+			WHERE parent = 'Payroll' AND link_to = 'Payroll Award Title'
+			  AND label IN ('Award titles', 'Payroll Award Title')
+			"""
+		)

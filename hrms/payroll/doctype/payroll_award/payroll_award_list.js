@@ -29,7 +29,7 @@ function ensure_back_button(listview) {
 		return;
 	}
 	listview.page
-		.add_inner_button(__("All bonuses"), () => {
+		.add_inner_button(__("All variable pay"), () => {
 			listview._showing_award_members = false;
 			listview.filter_area.clear();
 		})
@@ -67,7 +67,7 @@ function render_award_groups(listview) {
 				<div class="list-row-container list-row-head">
 					<div class="level list-row">
 						<div class="level-left">
-							<span class="level-item list-row-col ellipsis" style="flex: 2">${__("Bonus")}</span>
+							<span class="level-item list-row-col ellipsis" style="flex: 2">${__("Variable pay")}</span>
 							<span class="level-item list-row-col ellipsis">${__("Payroll Month")}</span>
 							<span class="level-item list-row-col ellipsis">${__("Employees")}</span>
 							<span class="level-item list-row-col ellipsis">${__("Status")}</span>

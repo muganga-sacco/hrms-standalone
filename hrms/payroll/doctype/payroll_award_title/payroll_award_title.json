@@ -20,20 +20,19 @@
    "unique": 1
   },
   {
-   "default": "Fidelity Bonus",
    "fieldname": "award_type",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Bonus type",
-   "options": "Fidelity Bonus\nPerformance Based Bonus\nOther",
+   "label": "Variable pay",
+   "options": "Variable Pay Type",
    "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 12:00:00.000000",
+ "modified": "2026-12-04 06:10:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Payroll Award Title",

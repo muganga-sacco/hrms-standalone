@@ -600,12 +600,12 @@ def _ensure_payroll_excel_approval_access() -> None:
 		"links",
 		{
 			"type": "Link",
-			"label": "Variable awards",
+			"label": "Variable Pay",
 			"link_type": "DocType",
-			"link_to": "Payroll Award",
+			"link_to": "Variable Pay",
 			"link_count": 0,
 		},
-		"Payroll Award",
+		"Variable Pay",
 	)
 	_insert_workspace_child(
 		"Workspace Shortcut",
@@ -613,12 +613,38 @@ def _ensure_payroll_excel_approval_access() -> None:
 		"shortcuts",
 		{
 			"type": "DocType",
-			"label": "Variable awards",
-			"link_to": "Payroll Award",
+			"label": "Variable Pay",
+			"link_to": "Variable Pay",
 			"doc_view": "List",
 			"color": "Orange",
 		},
+		"Variable Pay",
+	)
+	_insert_workspace_child(
+		"Workspace Link",
+		"Payroll",
+		"links",
+		{
+			"type": "Link",
+			"label": "Variable pay lines",
+			"link_type": "DocType",
+			"link_to": "Payroll Award",
+			"link_count": 0,
+		},
 		"Payroll Award",
+	)
+	_insert_workspace_child(
+		"Workspace Link",
+		"Payroll",
+		"links",
+		{
+			"type": "Link",
+			"label": "Variable pay types",
+			"link_type": "DocType",
+			"link_to": "Variable Pay Type",
+			"link_count": 0,
+		},
+		"Variable Pay Type",
 	)
 
 

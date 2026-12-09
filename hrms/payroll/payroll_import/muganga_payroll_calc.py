@@ -38,7 +38,7 @@ def round_rwf(val) -> int:
 	return int(_d(val).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
-# Gross salary bands for MUGANGA SACCO SOCIAL FUND (staff payroll).
+# Net salary bands for MUGANGA SACCO SOCIAL FUND (staff payroll).
 SACCO_SOCIAL_FUND_BANDS = (
 	(Decimal("300000"), Decimal("1000")),
 	(Decimal("500000"), Decimal("2000")),
@@ -48,8 +48,8 @@ SACCO_SOCIAL_FUND_BANDS = (
 )
 
 
-def sacco_social_fund(gross) -> Decimal:
-	amount = _d(gross)
+def sacco_social_fund(net_salary) -> Decimal:
+	amount = _d(net_salary)
 	if amount <= 0:
 		return Decimal("0")
 	for ceiling, contribution in SACCO_SOCIAL_FUND_BANDS:
@@ -126,7 +126,7 @@ def calculate_staff(package: dict) -> dict:
 	cbhi = net_before_cbhi * rates["cbhi_rate"]
 	net_salary = net_before_cbhi - cbhi
 
-	sacco = sacco_social_fund(gross)
+	sacco = sacco_social_fund(net_salary)
 	rpf = _d(package.get("rpf"))
 	if package.get("has_brd_loan"):
 		brd = gross * rates["brd_rate"]
@@ -245,7 +245,7 @@ def calculate_variable(amount) -> dict:
 
 
 def _flt(val: Decimal) -> float:
-	return float(val)
+	return float(_d(val).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
 def _result(**kw) -> dict:

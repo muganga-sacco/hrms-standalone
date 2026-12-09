@@ -84,8 +84,16 @@
 	background: #fde9d9;
 }
 
-.staff-payroll-dashboard td.num {
+.staff-payroll-dashboard table.payroll-sheet td.num,
+.staff-payroll-dashboard table.payroll-sheet th.num {
 	text-align: right;
+}
+
+.staff-payroll-dashboard table.payroll-sheet th.txt,
+.staff-payroll-dashboard table.payroll-sheet td.txt,
+.staff-payroll-dashboard table.payroll-sheet thead tr:first-child > th:nth-child(-n + 6),
+.staff-payroll-dashboard table.payroll-sheet tbody tr:not(.grand-total) > td:nth-child(-n + 6) {
+	text-align: left;
 }
 
 .staff-payroll-dashboard .empty-state {

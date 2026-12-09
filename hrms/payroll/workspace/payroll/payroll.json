@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Shortcuts</b></span>\",\"col\":12}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Staff Payroll Dashboard\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payslip Request\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payroll Excel approval\",\"col\":3}},{\"type\":\"spacer\",\"data\":{\"col\":12}},{\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Payroll &amp; payslips</b></span>\",\"col\":12}},{\"type\":\"card\",\"data\":{\"card_name\":\"Imported Payroll\",\"col\":4}},{\"type\":\"card\",\"data\":{\"card_name\":\"Payslip workflow\",\"col\":4}},{\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":4}}]",
+ "content": "[{\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Shortcuts</b></span>\",\"col\":12}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Staff Payroll Dashboard\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payslip Request\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payroll Excel approval\",\"col\":3}},{\"type\":\"spacer\",\"data\":{\"col\":12}},{\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Payroll &amp; payslips</b></span>\",\"col\":12}},{\"type\":\"card\",\"data\":{\"card_name\":\"Imported Payroll\",\"col\":4}},{\"type\":\"card\",\"data\":{\"card_name\":\"Payslip workflow\",\"col\":4}},{\"type\":\"card\",\"data\":{\"card_name\":\"Variable Pay\",\"col\":4}},{\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":4}}]",
  "creation": "2026-09-23 12:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -71,7 +71,35 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Variable awards",
+   "label": "Acting Approver",
+   "link_count": 0,
+   "link_to": "Acting Approver",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Variable Pay",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Variable Pay",
+   "link_count": 0,
+   "link_to": "Variable Pay",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Variable pay lines",
    "link_count": 0,
    "link_to": "Payroll Award",
    "link_type": "DocType",
@@ -81,9 +109,9 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Award titles",
+   "label": "Variable pay types",
    "link_count": 0,
-   "link_to": "Payroll Award Title",
+   "link_to": "Variable Pay Type",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -91,9 +119,9 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Acting Approver",
+   "label": "Variable titles",
    "link_count": 0,
-   "link_to": "Acting Approver",
+   "link_to": "Payroll Award Title",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -127,7 +155,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-11-13 09:00:00.000000",
+ "modified": "2026-12-08 23:55:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Payroll",
@@ -167,8 +195,8 @@
   {
    "color": "Orange",
    "doc_view": "List",
-   "label": "Variable awards",
-   "link_to": "Payroll Award",
+   "label": "Variable Pay",
+   "link_to": "Variable Pay",
    "type": "DocType"
   }
  ],

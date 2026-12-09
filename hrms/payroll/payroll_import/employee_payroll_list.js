@@ -59,11 +59,6 @@
 						reqd: 1,
 						default: months[now.getMonth()],
 					},
-					{
-						fieldname: "who",
-						fieldtype: "HTML",
-						options: `<p>${__("Generates Staff payroll for every Active employee with a Basic salary. Does not create a Payroll Excel Upload. You do not need to tick anyone.")}</p>`,
-					},
 				],
 				(values) => {
 					frappe.call({
