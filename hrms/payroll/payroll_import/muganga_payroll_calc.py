@@ -58,6 +58,28 @@ def sacco_social_fund(net_salary) -> Decimal:
 	return Decimal("0")
 
 
+def staff_amounts_from_net(record: dict) -> dict:
+	"""Social fund follows the net salary already on the row. Net paid and take home follow that fund."""
+	net = _d(record.get("net_salary"))
+	sacco = sacco_social_fund(net)
+	other = (
+		sacco
+		+ _d(record.get("rpf"))
+		+ _d(record.get("brd_loan"))
+		+ _d(record.get("sport_subscription"))
+		+ _d(record.get("insurance_sanlam"))
+		+ _d(record.get("insurance_prime"))
+	)
+	net_paid = net - other
+	compulsory = net_paid * _rates()["compulsory_rate"]
+	return {
+		"muganga_sacco_social_fund": _flt(sacco),
+		"net_paid": _flt(net_paid),
+		"compulsory_saving": _flt(compulsory),
+		"take_home": _flt(net_paid - compulsory),
+	}
+
+
 def staff_paye(gross) -> Decimal:
 	remaining = _d(gross)
 	if remaining <= 0:

@@ -446,10 +446,16 @@ def get_staff_payroll_dashboard(
 		total_fields = VARIABLE_NUMERIC_FIELDS
 	else:
 		total_fields = NUMERIC_FIELDS
+	if effective_sheet_type == "Staff Payroll":
+		from hrms.payroll.payroll_import.muganga_payroll_calc import staff_amounts_from_net
+
+		for row in rows:
+			row.update(staff_amounts_from_net(row))
+
 	totals = {field: 0.0 for field in total_fields}
-	for record in records:
+	for row in rows:
 		for field in total_fields:
-			totals[field] += flt(record.get(field))
+			totals[field] += flt(row.get(field))
 
 	title_label = month.strftime("%B %Y")
 	if records:
