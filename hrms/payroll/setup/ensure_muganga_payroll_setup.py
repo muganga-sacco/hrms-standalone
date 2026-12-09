@@ -56,7 +56,7 @@ def _employee_fields() -> list[dict]:
 			"label": "ICT allowance",
 			"fieldtype": "Currency",
 			"insert_after": "payroll_itc_allowance",
-			"description": "Leave empty if this person has no ICT allowance.",
+			"description": "",
 		},
 		{
 			"fieldname": "payroll_staff_col",
@@ -94,7 +94,7 @@ def _employee_fields() -> list[dict]:
 			"fieldtype": "Check",
 			"insert_after": "payroll_rpf",
 			"default": "0",
-			"description": "If ticked, BRD repayment is calculated as 8% of Gross Salary.",
+			"description": "",
 		},
 		{
 			"fieldname": "payroll_compulsory_saving",
@@ -169,7 +169,7 @@ def _employee_fields() -> list[dict]:
 			"label": "Performance score",
 			"fieldtype": "Float",
 			"insert_after": "muganga_variable_pay_section",
-			"description": "0 to 100. Performance variable pay pays this percent of gross salary when the score meets the minimum on the variable pay type.",
+			"description": "",
 		},
 		{
 			"fieldname": "muganga_signoff_section",
