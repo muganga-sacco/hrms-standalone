@@ -683,9 +683,9 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 	}
 
 	variable_sheet_block(data) {
-		const rows_html = data.rows.map((row) => this.render_variable_data_row(row)).join("");
+		const rows_html = data.rows.map((row) => this.render_variable_data_row(row, data.show_bonus_score)).join("");
 		const grand_label = data.grand_total_label || "GRAND TOTAL";
-		const totals_html = this.render_variable_total_row(data.totals, grand_label);
+		const totals_html = this.render_variable_total_row(data.totals, grand_label, data.show_bonus_score);
 		const { logo_html, footer, signatures_html } = this.build_sheet_chrome(data);
 
 		return `
@@ -704,7 +704,12 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 							<th rowspan="3" class="txt">DEPARTMENT</th>
 							<th rowspan="3" class="txt">POSITION</th>
 							<th rowspan="3" class="num">Basic salary</th>
-							<th rowspan="3" class="num">Gross Salary</th>
+							${
+								data.show_bonus_score
+									? `<th rowspan="3" class="num">${__("Bonus score")}</th>`
+									: ""
+							}
+							<th rowspan="3" class="num">Gross bonus</th>
 							<th rowspan="3" class="num">PAYE(PAY AS YOU EARN)</th>
 							<th colspan="5" class="hdr-rssb">RSSB CONTRIBUTIONS</th>
 							<th rowspan="3" class="num">Net before CBHI</th>
@@ -736,8 +741,11 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		`;
 	}
 
-	render_variable_data_row(row) {
+	render_variable_data_row(row, show_bonus_score) {
 		const take_home = flt(row.take_home) || flt(row.net_salary);
+		const score_cell = show_bonus_score
+			? `<td class="num">${this.fmt_score(row.performance_score)}</td>`
+			: "";
 		return `<tr>
 			<td class="txt">${row.sn}</td>
 			<td class="txt">${this.esc(row.employee_id_number)}</td>
@@ -746,6 +754,7 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			<td class="txt">${this.esc(row.department)}</td>
 			<td class="txt">${this.esc(row.position)}</td>
 			<td class="num">${this.fmt(row.basic_salary)}</td>
+			${score_cell}
 			<td class="num">${this.fmt(row.gross_salary)}</td>
 			<td class="num">${this.fmt(row.paye)}</td>
 			<td class="num hdr-rssb">${this.fmt(row.pension_employee)}</td>
@@ -761,12 +770,14 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		</tr>`;
 	}
 
-	render_variable_total_row(totals, label) {
+	render_variable_total_row(totals, label, show_bonus_score) {
 		totals = totals || {};
 		const take_home = flt(totals.take_home) || flt(totals.net_salary);
+		const score_cell = show_bonus_score ? `<td class="num"></td>` : "";
 		return `<tr class="grand-total">
 			<td colspan="6">${this.esc(label || __("GRAND TOTAL"))}</td>
 			<td class="num">${this.fmt(totals.basic_salary)}</td>
+			${score_cell}
 			<td class="num">${this.fmt(totals.gross_salary)}</td>
 			<td class="num">${this.fmt(totals.paye)}</td>
 			<td class="num">${this.fmt(totals.pension_employee)}</td>
@@ -991,14 +1002,22 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 		return fields.map((f) => `<td class="num">${this.fmt(row[f])}</td>`).join("");
 	}
 
+	fmt_score(val) {
+		const n = flt(val);
+		return n.toLocaleString("en-US", {
+			minimumFractionDigits: 0,
+			maximumFractionDigits: 0,
+		});
+	}
+
 	fmt(val) {
 		const n = flt(val);
 		if (!n) {
 			return "-";
 		}
 		return n.toLocaleString("en-US", {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
+			minimumFractionDigits: 0,
+			maximumFractionDigits: 0,
 		});
 	}
 

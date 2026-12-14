@@ -1,0 +1,54 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 22:55:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "position",
+  "basic_salary",
+  "from_date",
+  "to_date"
+ ],
+ "fields": [
+  {
+   "fieldname": "position",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Acting position",
+   "options": "Designation",
+   "reqd": 1
+  },
+  {
+   "fieldname": "basic_salary",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Acting position basic",
+   "read_only": 1
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "From date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "To date",
+   "description": "Leave empty while he is still acting. The day after this date he is paid for his own position."
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 01:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll",
+ "name": "Employee Payroll Acting",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

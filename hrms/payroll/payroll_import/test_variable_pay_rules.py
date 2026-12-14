@@ -48,14 +48,14 @@ def test_service_months_and_comparisons():
 	assert service_is_met(59, "At least", 60) is False
 
 
-def test_performance_bonus_is_percent_of_gross():
-	# Gross 500,000 and score 80 pays 400,000. Score 70 qualifies. Score 69 does not.
+def test_performance_bonus_is_percent_of_basic():
+	# Basic 400,000 and score 80 pays 320,000. Score 70 qualifies. Score 69 does not.
 	paid = employee_qualifies(_employee(), PERFORMANCE, date(2026, 12, 1))
-	assert paid["gross_salary"] == 500_000
-	assert paid["gross_bonus"] == 400_000
+	assert paid["gross_salary"] == 400_000
+	assert paid["gross_bonus"] == 320_000
 	assert employee_qualifies(_employee(payroll_performance_score=70), PERFORMANCE, date(2026, 12, 1))[
 		"gross_bonus"
-	] == 350_000
+	] == 280_000
 	assert employee_qualifies(_employee(payroll_performance_score=69), PERFORMANCE, date(2026, 12, 1)) is None
 	assert (
 		employee_qualifies(
@@ -67,13 +67,20 @@ def test_performance_bonus_is_percent_of_gross():
 	)
 
 
-def test_fidelity_bonus_is_full_gross_after_five_years():
+def test_fidelity_bonus_is_full_basic_after_five_years():
 	paid = employee_qualifies(
 		_employee(date_of_joining=date(2021, 8, 1), payroll_performance_score=0),
 		FIDELITY,
 		date(2026, 8, 1),
 	)
-	assert paid["gross_bonus"] == 500_000
+	assert paid["gross_bonus"] == 400_000
+	assert paid["performance_score"] == 0
+	scored = employee_qualifies(
+		_employee(date_of_joining=date(2021, 8, 1), payroll_performance_score=10),
+		FIDELITY,
+		date(2026, 8, 1),
+	)
+	assert scored["gross_bonus"] == 400_000
 	assert (
 		employee_qualifies(
 			_employee(date_of_joining=date(2021, 9, 1)),

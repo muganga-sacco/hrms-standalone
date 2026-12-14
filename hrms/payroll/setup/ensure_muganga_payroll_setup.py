@@ -136,10 +136,25 @@ def _employee_fields() -> list[dict]:
 			"hidden": 1,
 		},
 		{
+			"fieldname": "muganga_acting_section",
+			"label": "Acting position",
+			"fieldtype": "Section Break",
+			"insert_after": "payroll_loans",
+			"collapsible": 1,
+		},
+		{
+			"fieldname": "payroll_acting",
+			"label": "Acting",
+			"fieldtype": "Table",
+			"options": "Employee Payroll Acting",
+			"insert_after": "muganga_acting_section",
+			"description": "",
+		},
+		{
 			"fieldname": "muganga_lumpsum_section",
 			"label": "Lumpsum (monthly, this person only)",
 			"fieldtype": "Section Break",
-			"insert_after": "payroll_loans",
+			"insert_after": "payroll_acting",
 			"collapsible": 1,
 		},
 		{

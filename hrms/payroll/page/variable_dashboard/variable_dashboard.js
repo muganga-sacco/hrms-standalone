@@ -316,8 +316,8 @@ hrms.VariableDashboard = class VariableDashboard {
 			return "-";
 		}
 		return n.toLocaleString("en-US", {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
+			minimumFractionDigits: 0,
+			maximumFractionDigits: 0,
 		});
 	}
 

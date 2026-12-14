@@ -13,6 +13,7 @@ from hrms.payroll.payroll_import.payroll_access import (
 	user_has_hr_payroll_access,
 )
 from hrms.payroll.payroll_import.payroll_employee_link import find_employee_for_payroll_id
+from hrms.payroll.payroll_import.muganga_payroll_calc import round_rwf
 from hrms.payroll.payroll_import.payroll_month_utils import normalize_payroll_month
 from hrms.payroll.payroll_import.payroll_sheet_layout import (
 	ensure_payroll_sheet_layout,
@@ -211,7 +212,32 @@ def _variable_month_response(records: list[dict], month, company: str | None, re
 	}
 
 
+def _variable_packages(records: list[dict]) -> dict:
+	"""Payroll basic salary and performance score for the employees on a variable sheet."""
+	names = [record.get("employee") for record in records if record.get("employee")]
+	if not names or not frappe.db.exists("DocType", "Employee"):
+		return {}
+	fields = ["name", "employee_number", "payroll_basic_salary"]
+	if frappe.get_meta("Employee").has_field("payroll_performance_score"):
+		fields.append("payroll_performance_score")
+	rows = frappe.get_all("Employee", filters={"name": ["in", names]}, fields=fields)
+	return {row.name: row for row in rows}
+
+
+def _sheet_uses_bonus_score(title: str) -> bool:
+	if not frappe.db.exists("DocType", "Variable Pay Type"):
+		return "PERFORMANCE" in (title or "").upper()
+	types = frappe.get_all(
+		"Variable Pay Type",
+		filters={"use_performance_score": 1},
+		pluck="type_name",
+	)
+	heading = (title or "").upper()
+	return any((name or "").upper() in heading for name in types)
+
+
 def _one_variable_sheet(records: list[dict], month, company: str | None) -> dict:
+	packages = _variable_packages(records)
 	rows = []
 	for idx, record in enumerate(records, start=1):
 		staff_row = _staff_payroll_row_for_employee(record.get("employee_id_number"), month)
@@ -230,16 +256,22 @@ def _one_variable_sheet(records: list[dict], month, company: str | None) -> dict
 			if field == "date_of_joining" and val:
 				val = getdate(val).strftime("%d-%m-%Y")
 			elif field in NUMERIC_FIELDS:
-				val = flt(val)
+				val = round_rwf(val)
 			row[field] = val
+		package = packages.get(record.get("employee")) or {}
+		if package:
+			row["basic_salary"] = round_rwf(package.get("payroll_basic_salary"))
+			row["performance_score"] = flt(package.get("payroll_performance_score"))
+		bonus = flt(record.get("gross_bonus")) or flt(record.get("gross_salary"))
+		row["gross_salary"] = round_rwf(bonus)
 		if not flt(row.get("take_home")):
-			row["take_home"] = flt(record.get("net_salary"))
+			row["take_home"] = round_rwf(record.get("net_salary"))
 		rows.append(row)
 
 	totals = {field: 0.0 for field in VARIABLE_NUMERIC_FIELDS}
-	for record in records:
+	for row in rows:
 		for field in VARIABLE_NUMERIC_FIELDS:
-			totals[field] += flt(record.get(field))
+			totals[field] += flt(row.get(field))
 	if not totals["take_home"]:
 		totals["take_home"] = sum(flt(row.get("take_home")) for row in rows)
 
@@ -280,6 +312,7 @@ def _one_variable_sheet(records: list[dict], month, company: str | None) -> dict
 		"grand_total_label": f"GRAND TOTAL_{month.strftime('%B').upper()} {month.year}",
 		"rows": rows,
 		"totals": totals,
+		"show_bonus_score": _sheet_uses_bonus_score(title_label),
 		"count": len(rows),
 		"footer": footer,
 		"filters_applied": {
@@ -434,10 +467,10 @@ def get_staff_payroll_dashboard(
 			if field == "date_of_joining" and val:
 				val = getdate(val).strftime("%d-%m-%Y")
 			elif field in NUMERIC_FIELDS:
-				val = flt(val)
+				val = round_rwf(val)
 			row[field] = val
 		if effective_sheet_type == "Variable" and not flt(row.get("take_home")):
-			row["take_home"] = flt(record.get("net_salary"))
+			row["take_home"] = round_rwf(record.get("net_salary"))
 		rows.append(row)
 
 	if effective_sheet_type == "Lumpsum":

@@ -179,9 +179,11 @@ doc_events = {
     },
     "Timesheet": {"validate": "hrms.hr.utils.validate_active_employee"},
     "Employee": {
+        "onload": "hrms.payroll.payroll_import.muganga_payroll_generate.apply_acting_position_basics",
         "validate": [
             "hrms.overrides.employee_master.validate_onboarding_process",
             "hrms.payroll.payroll_import.payroll_employee_link.validate_unique_payroll_id",
+            "hrms.payroll.payroll_import.muganga_payroll_generate.apply_acting_position_basics",
         ],
         "on_update": [
             "hrms.overrides.employee_master.update_approver_role",

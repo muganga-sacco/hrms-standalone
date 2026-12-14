@@ -5,7 +5,13 @@
 
 from __future__ import annotations
 
+import re
+from calendar import monthrange
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
+
+# "Ag. Director of IT" is paid as "Director of IT".
+_ACTING_TITLE = re.compile(r"^(?:acting\s+|ag\.\s*|ag\s+)", re.IGNORECASE)
 
 DEFAULT_RATES = {
 	"pension_rate": Decimal("0.06"),
@@ -36,6 +42,100 @@ def _d(val) -> Decimal:
 
 def round_rwf(val) -> int:
 	return int(_d(val).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def position_paid_as(designation: str | None) -> str:
+	"""Drop a leading Ag. or Acting. The salary belongs to the real position."""
+	text = (designation or "").strip()
+	rest = _ACTING_TITLE.sub("", text).strip()
+	return rest or text
+
+
+def staff_basic_for_month(
+	own_basic,
+	year: int,
+	month: int,
+	date_of_joining=None,
+	relieving_date=None,
+	acting=None,
+) -> tuple[Decimal, str | None]:
+	"""Basic for a 30-day payroll month.
+
+	Days in his own position use his basic. Days he is acting use the acting
+	position basic. Each part is divided by 30. An acting appointment longer
+	than 30 days makes his basic the acting basic for every day he is acting.
+	When the acting has ended, those days return to his own basic.
+	"""
+	own = _d(own_basic)
+	joining = _as_date(date_of_joining)
+	relieving = _as_date(relieving_date)
+	periods = _acting_periods(acting)
+	amount = Decimal("0")
+	paid_days = 0
+	acting_days = 0
+	acting_position = None
+	for slot in _pay_slots(year, month):
+		if joining and slot < joining:
+			continue
+		if relieving and slot > relieving:
+			continue
+		paid_days += 1
+		period = _acting_on(slot, periods)
+		if period:
+			amount += period["basic"]
+			acting_days += 1
+			acting_position = period["position"]
+		else:
+			amount += own
+	basic = (amount / Decimal("30")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+	position = acting_position if paid_days and acting_days == paid_days else None
+	return basic, position
+
+
+def _pay_slots(year: int, month: int) -> list[date]:
+	"""Thirty pay days. A short calendar month repeats its last day."""
+	last = monthrange(year, month)[1]
+	return [date(year, month, min(day, last)) for day in range(1, 31)]
+
+
+def _acting_periods(acting) -> list[dict]:
+	periods = []
+	for row in acting or []:
+		start = _as_date(row.get("from_date"))
+		if not start:
+			continue
+		periods.append(
+			{
+				"from_date": start,
+				"to_date": _as_date(row.get("to_date")),
+				"basic": _d(row.get("basic_salary") if row.get("basic_salary") is not None else row.get("basic")),
+				"position": (row.get("position") or "").strip() or None,
+			}
+		)
+	return periods
+
+
+def _acting_on(slot: date, periods: list[dict]) -> dict | None:
+	covering = [period for period in periods if _covers(slot, period)]
+	if not covering:
+		return None
+	return max(covering, key=lambda period: period["from_date"])
+
+
+def _covers(slot: date, period: dict) -> bool:
+	if slot < period["from_date"]:
+		return False
+	return not period["to_date"] or slot <= period["to_date"]
+
+
+def _as_date(val):
+	if not val:
+		return None
+	if isinstance(val, date):
+		return val
+	text = str(val)[:10]
+	year, month, day = text.split("-")
+	return date(int(year), int(month), int(day))
 
 
 # Net salary bands for MUGANGA SACCO SOCIAL FUND (staff payroll).
@@ -226,10 +326,11 @@ def calculate_lumpsum(gross_lumpsum) -> dict:
 	)
 
 
-def calculate_variable(amount) -> dict:
-	"""Variable Excel: bonus as gross, 30% PAYE, full RSSB (pension, OH, maternity, CBHI)."""
+def calculate_variable(amount, basic_salary=None) -> dict:
+	"""Variable Excel: gross bonus is the pay base. Basic salary is the payroll basic, shown separately."""
 	rates = _rates()
 	gross = _d(amount)
+	basic = gross if basic_salary in (None, "") else _d(basic_salary)
 	paye = gross * rates["flat_paye_rate"]
 	pension = gross * rates["pension_rate"]
 	oh = gross * rates["oh_rate"]
@@ -239,7 +340,7 @@ def calculate_variable(amount) -> dict:
 	net_salary = net_before_cbhi - cbhi
 	total_deductions = paye + pension + maternity + cbhi
 	return _result(
-		basic=gross,
+		basic=basic,
 		transport=Decimal("0"),
 		itc=Decimal("0"),
 		ict=Decimal("0"),
@@ -267,6 +368,7 @@ def calculate_variable(amount) -> dict:
 
 
 def _flt(val: Decimal) -> float:
+	"""Keep cents. The sheet and Excel display round to a whole number; the cell still holds this value."""
 	return float(_d(val).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 

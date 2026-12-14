@@ -93,13 +93,21 @@ frappe.ui.form.on("Variable Pay", {
 	},
 	refresh(frm) {
 		frm.set_df_property("payroll_month", "hidden", 1);
+		const grid = frm.fields_dict.employees && frm.fields_dict.employees.grid;
+		if (grid) {
+			grid.update_docfield_property("gross_salary", "label", __("Basic salary"));
+			grid.update_docfield_property("gross_bonus", "label", __("Gross bonus"));
+		}
+		frm.set_df_property("employees", "label", __("Eligible"));
 		frm.set_df_property("employees", "cannot_add_rows", true);
 		frm.set_df_property("employees", "cannot_delete_rows", true);
 		fill_period(frm);
 		fill_company(frm);
 		set_payroll_month(frm);
-		if (!(frm.doc.employees || []).length) {
+		if (frm.is_new() && !frm.doc.docstatus) {
 			refresh_employees(frm);
+		} else {
+			show_eligibility(frm);
 		}
 	},
 	company: refresh_employees,
@@ -109,8 +117,133 @@ frappe.ui.form.on("Variable Pay", {
 	validate: set_payroll_month,
 });
 
+frappe.ui.form.on("Variable Pay Employee", {
+	form_render(frm, cdt, cdn) {
+		add_move_button(frm, cdt, cdn);
+	},
+	not_eligible(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (row.not_eligible && !(row.reason || "").trim()) {
+			frappe.show_alert({
+				message: __("Write a reason, then click Move to Not eligible."),
+				indicator: "orange",
+			});
+		}
+		show_eligibility(frm);
+	},
+	reason(frm) {
+		show_eligibility(frm);
+	},
+});
+
+function add_move_button(frm, cdt, cdn) {
+	const grid = frm.fields_dict.employees && frm.fields_dict.employees.grid;
+	const grid_row = grid && grid.grid_rows_by_docname && grid.grid_rows_by_docname[cdn];
+	if (!grid_row || !grid_row.grid_form || frm.doc.docstatus) {
+		return;
+	}
+	const actions = grid_row.grid_form.wrapper.find(".grid-header-toolbar .row-actions");
+	if (!actions.length || actions.find(".vp-move-not-eligible").length) {
+		return;
+	}
+	const button = $(
+		`<button class="btn btn-primary btn-sm pull-right vp-move-not-eligible">${__(
+			"Move to Not eligible"
+		)}</button>`
+	);
+	button.on("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		commit_exclusion(frm, cdt, cdn);
+		return false;
+	});
+	actions.prepend(button);
+	grid_row.grid_form.wrapper.find(".grid-form-heading, .grid-footer-toolbar").on("click.vp", () => {
+		setTimeout(() => show_eligibility(frm), 0);
+	});
+}
+
+function commit_exclusion(frm, cdt, cdn) {
+	const row = locals[cdt][cdn];
+	if (!(row.reason || "").trim()) {
+		frappe.msgprint(__("Write a reason, then this employee moves to Not eligible."));
+		return;
+	}
+	const finish = () => {
+		const grid = frm.fields_dict.employees.grid;
+		const grid_row = grid.grid_rows_by_docname[cdn];
+		if (grid_row) {
+			grid_row.toggle_view(false);
+		}
+		show_eligibility(frm);
+		frm.save();
+	};
+	if (!cint(row.not_eligible)) {
+		frappe.model.set_value(cdt, cdn, "not_eligible", 1).then(finish);
+		return;
+	}
+	finish();
+}
+
 function refresh_employees(frm) {
 	set_payroll_month(frm);
+	if (
+		frm.doc.docstatus ||
+		!frm.doc.company ||
+		!frm.doc.variable_pay_type ||
+		!frm.doc.payroll_year ||
+		!frm.doc.payroll_month_name
+	) {
+		return;
+	}
+	if (frm.is_new()) {
+		open_existing(frm);
+		return;
+	}
+	load_employees(frm);
+}
+
+function open_existing(frm) {
+	if (frm._opening_existing) {
+		return;
+	}
+	frm._opening_existing = true;
+	frappe.db
+		.get_list("Variable Pay", {
+			filters: {
+				company: frm.doc.company,
+				variable_pay_type: frm.doc.variable_pay_type,
+				payroll_year: frm.doc.payroll_year,
+				payroll_month_name: frm.doc.payroll_month_name,
+				docstatus: ["<", 2],
+			},
+			fields: ["name", "docstatus"],
+			limit: 1,
+		})
+		.then((rows) => {
+			const existing = rows && rows[0];
+			if (!existing) {
+				frm._opening_existing = false;
+				load_employees(frm);
+				return;
+			}
+			const submitted = cint(existing.docstatus) === 1;
+			frappe.show_alert({
+				message: submitted
+					? __("{0} is already submitted. Cancel it before changing who is paid.", [
+							existing.name,
+					  ])
+					: __("Opening {0}.", [existing.name]),
+				indicator: "orange",
+			});
+			frappe.set_route("Form", "Variable Pay", existing.name);
+		})
+		.catch(() => {
+			frm._opening_existing = false;
+		});
+}
+
+function load_employees(frm) {
 	if (
 		frm.doc.docstatus ||
 		!frm.doc.company ||
@@ -140,6 +273,111 @@ function refresh_employees(frm) {
 			frm.clear_table("employees");
 			(r.message || []).forEach((row) => frm.add_child("employees", row));
 			frm.refresh_field("employees");
+			show_eligibility(frm);
 		},
 	});
+}
+
+function show_eligibility(frm) {
+	const grid = frm.fields_dict.employees && frm.fields_dict.employees.grid;
+	if (!grid) {
+		return;
+	}
+	(grid.grid_rows || []).forEach((grid_row) => {
+		if (!grid_row.wrapper || !grid_row.doc) {
+			return;
+		}
+		const editing = grid_row.wrapper.hasClass("grid-row-open");
+		grid_row.wrapper.toggle(editing || !is_blocked(grid_row.doc));
+	});
+	const rows = frm.doc.employees || [];
+	const eligible = rows.filter((row) => !is_blocked(row));
+	const blocked = rows.filter((row) => is_blocked(row));
+	let host = grid.wrapper.find(".vp-eligibility-report");
+	if (!host.length) {
+		host = $(`<div class="vp-eligibility-report"></div>`);
+		grid.wrapper.prepend(host);
+	}
+	host.html(`
+		<div class="vp-eligibility-col">
+			<div class="vp-eligibility-title">${__("Eligible")} (${eligible.length})</div>
+			${eligibility_table(eligible, false)}
+		</div>
+		<div class="vp-eligibility-col">
+			<div class="vp-eligibility-title">
+				<span>${__("Not eligible")} (${blocked.length})</span>
+				<button type="button" class="btn btn-default btn-xs vp-export-not-eligible">${__(
+					"Export Excel"
+				)}</button>
+			</div>
+			${eligibility_table(blocked, true)}
+		</div>
+	`);
+	host.find(".vp-export-not-eligible").on("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		export_not_eligible(frm, blocked);
+	});
+	if (!frm._vp_eligibility_style) {
+		frm._vp_eligibility_style = true;
+		$("head").append(`<style>
+			.vp-eligibility-report { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+			.vp-eligibility-col { border: 1px solid var(--border-color, #d1d8dd); border-radius: 6px; overflow: auto; max-height: 280px; }
+			.vp-eligibility-title { font-weight: 600; padding: 8px 10px; background: var(--bg-light-gray, #f4f5f6); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+			.vp-eligibility-col table { width: 100%; border-collapse: collapse; font-size: 12px; }
+			.vp-eligibility-col th, .vp-eligibility-col td { padding: 4px 8px; border-top: 1px solid var(--border-color, #e8e8e8); text-align: left; white-space: nowrap; }
+			.vp-eligibility-col td.num { text-align: right; }
+			@media (max-width: 900px) { .vp-eligibility-report { grid-template-columns: 1fr; } }
+		</style>`);
+	}
+}
+
+function export_not_eligible(frm, blocked) {
+	if (!blocked.length) {
+		frappe.msgprint(__("No one is not eligible."));
+		return;
+	}
+	const kept = blocked.map((row) => ({
+		employee: row.employee,
+		not_eligible: 1,
+		reason: row.reason,
+	}));
+	open_url_post("/api/method/hrms.payroll.doctype.variable_pay.variable_pay.export_not_eligible", {
+		company: frm.doc.company,
+		variable_pay_type: frm.doc.variable_pay_type,
+		payroll_year: frm.doc.payroll_year,
+		payroll_month_name: frm.doc.payroll_month_name,
+		kept,
+	});
+}
+
+function is_blocked(row) {
+	return cint(row.not_eligible) && !!(row.reason || "").trim();
+}
+
+function eligibility_table(rows, show_reason) {
+	if (!rows.length) {
+		return `<div style="padding: 10px; color: var(--text-muted, #6c757d);">${__("None")}</div>`;
+	}
+	const head = show_reason
+		? `<th>${__("Employee")}</th><th>${__("Score")}</th><th>${__("Basic salary")}</th><th>${__("Reason")}</th>`
+		: `<th>${__("Employee")}</th><th>${__("Months")}</th><th>${__("Score")}</th><th>${__("Basic salary")}</th><th>${__("Gross bonus")}</th>`;
+	const body = rows
+		.map((row) => {
+			const name = frappe.utils.escape_html(row.employee_name || row.employee || "");
+			if (show_reason) {
+				return `<tr><td>${name}</td><td class="num">${fmt_num(row.performance_score)}</td><td class="num">${fmt_num(row.gross_salary)}</td><td>${frappe.utils.escape_html(row.reason || "")}</td></tr>`;
+			}
+			return `<tr><td>${name}</td><td class="num">${fmt_num(row.months_in_company)}</td><td class="num">${fmt_num(row.performance_score)}</td><td class="num">${fmt_num(row.gross_salary)}</td><td class="num">${fmt_num(row.gross_bonus)}</td></tr>`;
+		})
+		.join("");
+	return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function fmt_num(val) {
+	const n = parseFloat(val);
+	if (!n) {
+		return "0";
+	}
+	return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 }

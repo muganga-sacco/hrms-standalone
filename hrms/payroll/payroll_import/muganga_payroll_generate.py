@@ -15,6 +15,8 @@ from hrms.payroll.payroll_import.muganga_payroll_calc import (
 	calculate_lumpsum,
 	calculate_staff,
 	calculate_variable,
+	position_paid_as,
+	staff_basic_for_month,
 )
 from hrms.payroll.payroll_import.payroll_month_utils import (
 	normalize_employee_id_number,
@@ -80,9 +82,19 @@ def _staff_rows(company: str, month: date, employee: str | None = None) -> list[
 	)
 	rows = []
 	for emp in employees:
-		basic = float(emp.get("payroll_basic_salary") or 0)
+		basic, acting_position = staff_basic_for_month(
+			emp.get("payroll_basic_salary"),
+			month.year,
+			month.month,
+			date_of_joining=emp.get("date_of_joining"),
+			relieving_date=emp.get("relieving_date"),
+			acting=_acting_appointments(emp.name),
+		)
+		basic = float(basic)
 		if basic <= 0:
 			continue
+		if acting_position:
+			emp["designation"] = acting_position
 		package = {
 			"basic_salary": basic,
 			"transport_allowance": emp.get("payroll_transport_allowance"),
@@ -180,7 +192,7 @@ def _variable_rows(
 	rows = []
 	for award in awards:
 		emp = frappe.get_doc("Employee", award.employee)
-		calc = calculate_variable(award.amount)
+		calc = calculate_variable(award.amount, emp.get("payroll_basic_salary"))
 		row = _row_from_employee(
 			{
 				"name": emp.name,
@@ -212,6 +224,8 @@ def _variable_sheet_title(award, month: date) -> str:
 def _company_employees(company: str, extra: list[str], employee: str | None = None) -> list[dict]:
 	meta = frappe.get_meta("Employee")
 	extra = [name for name in extra if meta.has_field(name)]
+	if meta.has_field("relieving_date"):
+		extra.append("relieving_date")
 	fields = [
 		"name",
 		"employee_name",
@@ -230,6 +244,67 @@ def _company_employees(company: str, extra: list[str], employee: str | None = No
 	if employee:
 		filters["name"] = employee
 	return frappe.get_all("Employee", filters=filters, fields=fields)
+
+
+def _acting_appointments(employee: str) -> list[dict]:
+	if not frappe.db.exists("DocType", "Employee Payroll Acting"):
+		return []
+	rows = frappe.get_all(
+		"Employee Payroll Acting",
+		filters={"parent": employee, "parenttype": "Employee"},
+		fields=["position", "from_date", "to_date"],
+	)
+	for row in rows:
+		row["basic_salary"] = acting_position_basic(row.get("position"), employee)
+	return rows
+
+
+def apply_acting_position_basics(doc, method=None):
+	"""Fill each acting row from the real position before the form is shown or saved."""
+	for row in doc.get("payroll_acting") or []:
+		row.basic_salary = acting_position_basic(row.position, doc.name)
+
+
+@frappe.whitelist()
+def acting_position_basic(designation: str | None, employee: str | None = None) -> float:
+	"""Basic of the real position. Ag. Director of IT uses Director of IT."""
+	if not designation:
+		return 0
+	paid_as = position_paid_as(designation)
+	names = []
+	if paid_as.lower() != designation.strip().lower():
+		matched = _designation_named(paid_as)
+		if matched:
+			names.append(matched)
+	names.append(designation)
+	for name in names:
+		amount = _holder_basic(name, employee)
+		if amount:
+			return amount
+	return 0
+
+
+def _designation_named(label: str) -> str | None:
+	target = label.strip().lower()
+	for name in frappe.get_all("Designation", pluck="name"):
+		if (name or "").strip().lower() == target:
+			return name
+	return None
+
+
+def _holder_basic(designation: str, employee: str | None) -> float:
+	filters = {"status": "Active", "designation": designation}
+	if employee:
+		filters["name"] = ["!=", employee]
+	rows = frappe.get_all("Employee", filters=filters, fields=["payroll_basic_salary"])
+	amounts = [float(row.payroll_basic_salary or 0) for row in rows if float(row.payroll_basic_salary or 0) > 0]
+	if not amounts:
+		return 0
+	# One position, one basic. If several holders differ, use the basic most of them have.
+	counts = {}
+	for amount in amounts:
+		counts[amount] = counts.get(amount, 0) + 1
+	return max(counts, key=lambda amount: (counts[amount], amount))
 
 
 def _loans_for_month(employee: str, month: date) -> dict:

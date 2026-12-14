@@ -1,12 +1,16 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # License: GNU General Public License v3. See license.txt
 
+from datetime import date
+
 from hrms.payroll.payroll_import.muganga_payroll_calc import (
 	calculate_lumpsum,
 	calculate_staff,
 	calculate_variable,
 	round_rwf,
 	sacco_social_fund,
+	staff_basic_for_month,
+	position_paid_as,
 	staff_paye,
 )
 
@@ -63,9 +67,63 @@ def test_lumpsum_flat_paye_and_pension_only():
 
 
 def test_variable_bonus_as_gross():
-	out = calculate_variable(1_000_000)
+	out = calculate_variable(1_000_000, 800_000)
+	assert round_rwf(out["basic_salary"]) == 800_000
 	assert round_rwf(out["gross_salary"]) == 1_000_000
 	assert round_rwf(out["paye"]) == 300_000
 	assert round_rwf(out["pension_employee"]) == 60_000
 	assert round_rwf(out["oh_employer"]) == 20_000
 	assert round_rwf(out["maternity_employee"]) == 3_000
+
+
+def test_basic_full_month_and_mid_month_join():
+	full, position = staff_basic_for_month(300_000, 2026, 3, date_of_joining=date(2020, 1, 1))
+	assert full == 300_000
+	assert position is None
+	joined, _position = staff_basic_for_month(300_000, 2026, 3, date_of_joining=date(2026, 3, 16))
+	assert joined == 150_000
+
+
+def test_acting_30_days_or_less_splits_the_month():
+	# 1–9 March on his basic, 10–30 March on the acting basic. 21 days is not more than 30.
+	basic, position = staff_basic_for_month(
+		400_000,
+		2026,
+		3,
+		date_of_joining=date(2020, 1, 1),
+		acting=[
+			{
+				"position": "Branch Manager",
+				"basic_salary": 600_000,
+				"from_date": date(2026, 3, 10),
+				"to_date": date(2026, 3, 30),
+			}
+		],
+	)
+	assert basic == 540_000
+	assert position is None
+
+
+def test_acting_longer_than_30_days_uses_acting_basic():
+	acting = {
+		"position": "Branch Manager",
+		"basic_salary": 600_000,
+		"from_date": date(2026, 11, 1),
+		"to_date": date(2026, 12, 15),
+	}
+	november, november_position = staff_basic_for_month(
+		400_000, 2026, 11, date_of_joining=date(2020, 1, 1), acting=[acting]
+	)
+	december, _december_position = staff_basic_for_month(
+		400_000, 2026, 12, date_of_joining=date(2020, 1, 1), acting=[acting]
+	)
+	assert november == 600_000
+	assert november_position == "Branch Manager"
+	assert december == 500_000
+
+
+def test_acting_title_uses_the_real_position():
+	assert position_paid_as("Ag. DIRECTOR OF IT") == "DIRECTOR OF IT"
+	assert position_paid_as("Ag.DIRECTOR OF IT") == "DIRECTOR OF IT"
+	assert position_paid_as("Acting Director of IT") == "Director of IT"
+	assert position_paid_as("Director of IT") == "Director of IT"

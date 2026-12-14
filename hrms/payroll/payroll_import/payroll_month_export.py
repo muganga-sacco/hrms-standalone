@@ -53,7 +53,7 @@ DATA_COLUMNS: list[tuple[str | None, str, bool]] = [
 	("bank", "Beneficiary Bank", False),
 ]
 
-MONEY_FORMAT = "#,##0.00"
+MONEY_FORMAT = "#,##0"
 YELLOW_HEADERS = {"Net Salary", "Net paid"}
 TEXT_HEADERS = {
 	"S/N",
@@ -107,7 +107,6 @@ LUMPSUM_FORMULAS = {
 	11: "=ROUND(G{r}-H{r}-I{r},2)",
 }
 VARIABLE_FORMULAS = {
-	8: "=G{r}",
 	9: "=ROUND(H{r}*30%,2)",
 	10: "=ROUND(H{r}*6%,2)",
 	11: "=ROUND(H{r}*6%,2)",
@@ -515,7 +514,7 @@ VARIABLE_COLUMNS: list[tuple[str, str, bool]] = [
 	("department", "DEPARTMENT", False),
 	("position", "POSITION", False),
 	("basic_salary", "Basic salary", True),
-	("gross_salary", "Gross Salary", True),
+	("gross_salary", "Gross bonus", True),
 	("paye", "PAYE(PAY AS YOU EARN)", True),
 	("pension_employee", "Pension Employee 6%", True),
 	("pension_employer", "Pension Employer 6%", True),

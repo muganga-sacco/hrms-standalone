@@ -16,6 +16,9 @@ frappe.ui.form.on("Employee", {
 		if (!frm.is_new() && can_generate_payroll()) {
 			frm.add_custom_button(__("Generate payroll"), () => prompt_generate_payroll(frm), __("Actions"));
 		}
+		if (typeof fill_acting_basics === "function") {
+			fill_acting_basics(frm);
+		}
 	},
 	generate_employee_payroll(frm) {
 		prompt_generate_payroll(frm);

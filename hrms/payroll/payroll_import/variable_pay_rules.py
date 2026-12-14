@@ -55,41 +55,66 @@ def performance_is_met(score, use_performance: int, minimum: float) -> bool:
 	return flt(score) >= flt(minimum)
 
 
-def gross_bonus(formula: str, gross: float, performance_score, use_performance: int, fixed_percent, fixed_amount) -> int:
+def gross_bonus(formula: str, basic: float, performance_score, use_performance: int, fixed_percent, fixed_amount) -> int:
+	"""Performance and fidelity bonuses use Basic salary. A fixed type uses its amount."""
 	formula = formula or FORMULA_PERCENT
 	if formula == FORMULA_FULL:
-		return round_rwf(gross)
+		return round_rwf(basic)
 	if formula == FORMULA_FIXED:
 		return round_rwf(fixed_amount)
 	percent = flt(performance_score) if int(use_performance or 0) else flt(fixed_percent)
-	return round_rwf(flt(gross) * percent / 100)
+	return round_rwf(flt(basic) * percent / 100)
+
+
+def employee_review(employee: dict, rule: dict, payroll_month: date) -> dict:
+	"""Figures for every employee. eligible is false when the type rule is not met."""
+	months = completed_service_months(employee.get("date_of_joining"), payroll_month)
+	score = employee.get("payroll_performance_score")
+	basic = flt(employee.get("payroll_basic_salary"))
+	formula = rule.get("formula") or FORMULA_PERCENT
+	use_score = formula == FORMULA_PERCENT and int(rule.get("use_performance_score") or 0)
+	required = int(rule.get("service_months") or 0)
+	comparison = rule.get("service_comparison") or SERVICE_AT_LEAST
+	reasons = []
+	if not service_is_met(months, comparison, required):
+		if comparison == SERVICE_MORE_THAN:
+			reasons.append(f"Time in the company is not more than {required} months")
+		else:
+			reasons.append(f"Time in the company is under {required} months")
+	if use_score and not performance_is_met(score, 1, rule.get("minimum_performance")):
+		reasons.append(f"Performance score is below {flt(rule.get('minimum_performance')):g}")
+	if formula != FORMULA_FIXED and basic <= 0:
+		reasons.append("No basic salary")
+	bonus = 0
+	if not reasons:
+		bonus = gross_bonus(
+			formula,
+			basic,
+			score,
+			use_score,
+			rule.get("fixed_percent"),
+			rule.get("fixed_amount"),
+		)
+		if bonus <= 0:
+			reasons.append("Bonus is zero")
+	return {
+		"months_in_company": months or 0,
+		"performance_score": flt(score),
+		"gross_salary": round_rwf(basic),
+		"gross_bonus": bonus if not reasons else 0,
+		"eligible": not reasons,
+		"exclusion_reason": ". ".join(reasons),
+	}
 
 
 def employee_qualifies(employee: dict, rule: dict, payroll_month: date) -> dict | None:
 	"""Return the review figures when the employee meets the type, otherwise None."""
-	months = completed_service_months(employee.get("date_of_joining"), payroll_month)
-	if not service_is_met(months, rule.get("service_comparison"), int(rule.get("service_months") or 0)):
-		return None
-	score = employee.get("payroll_performance_score")
-	if not performance_is_met(score, rule.get("use_performance_score"), rule.get("minimum_performance")):
-		return None
-	gross = staff_gross_salary(employee)
-	formula = rule.get("formula") or FORMULA_PERCENT
-	if formula != FORMULA_FIXED and gross <= 0:
-		return None
-	bonus = gross_bonus(
-		formula,
-		gross,
-		score,
-		rule.get("use_performance_score"),
-		rule.get("fixed_percent"),
-		rule.get("fixed_amount"),
-	)
-	if bonus <= 0:
+	review = employee_review(employee, rule, payroll_month)
+	if not review["eligible"]:
 		return None
 	return {
-		"months_in_company": months or 0,
-		"performance_score": flt(score) if int(rule.get("use_performance_score") or 0) else 0,
-		"gross_salary": round_rwf(gross),
-		"gross_bonus": bonus,
+		"months_in_company": review["months_in_company"],
+		"performance_score": review["performance_score"],
+		"gross_salary": review["gross_salary"],
+		"gross_bonus": review["gross_bonus"],
 	}
