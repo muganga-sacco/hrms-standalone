@@ -105,6 +105,7 @@ after_migrate = [
 	"hrms.payroll.payroll_import.employee_id_setup.ensure_employee_id_field",
 	"hrms.payroll.setup.payroll_signoff_setup.ensure_payroll_signoff",
 	"hrms.payroll.setup.ensure_muganga_payroll_setup.ensure_muganga_payroll_setup",
+	"hrms.payroll.setup.ensure_bank_link.ensure_bank_link",
 ]
 
 # Uninstallation
