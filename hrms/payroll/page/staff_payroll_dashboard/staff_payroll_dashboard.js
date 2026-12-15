@@ -388,6 +388,11 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			frappe.user.has_role("MD") ||
 			acting.md;
 		const status = approval.status || "Generated";
+		const reason = (approval.rejection_reason || "").trim();
+		const reason_html =
+			status === "Rejected" && reason
+				? `<div class="text-muted" style="margin: 0 0 8px;">${__("Reason")}: ${frappe.utils.escape_html(reason)}</div>`
+				: "";
 		const buttons = [];
 		if (is_hr && (status === "Generated" || status === "Rejected")) {
 			buttons.push(
@@ -407,15 +412,18 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			buttons.push(`<button class="btn btn-default btn-sm btn-gen-reject">${__("Reject")}</button>`);
 		}
 		host.html(`
-			<div class="flex align-center" style="gap: 8px; margin: 8px 0 12px;">
-				<span class="indicator-pill ${status === "Approved" ? "green" : status === "Rejected" ? "red" : "orange"}">
-					${__(status)}
-				</span>
-				<span>${__(
-					"{0} must be approved before payslip requests.",
-					[this.approval_sheet_label(approval.payroll_sheet_type || data.payroll_sheet_type)]
-				)}</span>
-				${buttons.join("")}
+			<div style="margin: 8px 0 12px;">
+				<div class="flex align-center" style="gap: 8px;">
+					<span class="indicator-pill ${status === "Approved" ? "green" : status === "Rejected" ? "red" : "orange"}">
+						${__(status)}
+					</span>
+					<span>${__(
+						"{0} must be approved before payslip requests.",
+						[this.approval_sheet_label(approval.payroll_sheet_type || data.payroll_sheet_type)]
+					)}</span>
+					${buttons.join("")}
+				</div>
+				${reason_html}
 			</div>
 		`);
 		const args = {

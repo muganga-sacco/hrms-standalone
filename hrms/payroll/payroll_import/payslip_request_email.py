@@ -26,18 +26,35 @@ def notify_pending_md(doc) -> None:
 
 def notify_approval_required(doc, audience: str) -> None:
 	audience = (audience or "HR").upper()
-	if audience == "HR":
-		recipients = _hr_recipients()
-	elif audience == "DAF":
-		recipients = _daf_recipients()
-	else:
-		recipients = _md_recipients()
-	_send_payslip_request_mail(doc, recipients, audience)
+	_send_payslip_request_mail(doc, audience)
 
 
-def _send_payslip_request_mail(doc, recipients: list[str], audience: str) -> None:
-	if not _emails_enabled() or not recipients:
+def deliver_to_approvers(audience: str, send, extra_user_emails: list[str] | None = None) -> None:
+	"""Use Payroll Settings addresses first. Use the approver's user email when those are empty or the send fails."""
+	if not _emails_enabled():
 		return
+	audience = (audience or "HR").strip().upper()
+	listed = _listed_notification_emails(audience)
+	users = _user_emails_for_audience(audience)
+	for email in extra_user_emails or []:
+		email = (email or "").strip()
+		if email and "@" in email and email.lower() not in {item.lower() for item in users}:
+			users.append(email)
+	if listed:
+		try:
+			send(listed)
+			return
+		except Exception:
+			frappe.log_error(title="Payroll Settings approval email")
+	if not users:
+		return
+	try:
+		send(users)
+	except Exception:
+		frappe.log_error(title="Payroll approver user email")
+
+
+def _send_payslip_request_mail(doc, audience: str) -> None:
 	link = get_url_to_form("Payslip Request", doc.name)
 	period = _period_label(doc)
 	who = _requester_line(doc)
@@ -47,7 +64,7 @@ def _send_payslip_request_mail(doc, recipients: list[str], audience: str) -> Non
 		<p>Kindly review the request and take the appropriate action.</p>
 		<p><a href="{escape_html(link)}">{_("Open payslip request")}</a></p>
 	"""
-	try:
+	def send(recipients: list[str]) -> None:
 		frappe.sendmail(
 			recipients=recipients,
 			subject="Payslip Request – Approval Required",
@@ -57,8 +74,8 @@ def _send_payslip_request_mail(doc, recipients: list[str], audience: str) -> Non
 			expose_recipients="header",
 			header=[_("Payslip Request – Approval Required"), "blue"],
 		)
-	except Exception:
-		frappe.log_error(title="Payslip request email")
+
+	deliver_to_approvers(audience, send)
 
 
 def _requester_line(doc) -> str:
@@ -89,6 +106,26 @@ def _sender_email() -> str | None:
 	if not account:
 		return None
 	return frappe.db.get_value("Email Account", account, "email_id")
+
+
+def _listed_notification_emails(audience: str) -> list[str]:
+	fieldname = {
+		"HR": "hr_payslip_notification_emails",
+		"DAF": "daf_payslip_notification_emails",
+		"MD": "md_payslip_notification_emails",
+	}.get(audience, "daf_payslip_notification_emails")
+	if not frappe.get_meta("Payroll Settings").has_field(fieldname):
+		return []
+	return _split_emails(frappe.db.get_single_value("Payroll Settings", fieldname))
+
+
+def _user_emails_for_audience(audience: str) -> list[str]:
+	roles = {
+		"HR": ("HR Manager", "HR User"),
+		"DAF": ("DAF",),
+		"MD": ("MD",),
+	}.get(audience, ("DAF",))
+	return _emails_for_roles(roles)
 
 
 def _hr_recipients() -> list[str]:

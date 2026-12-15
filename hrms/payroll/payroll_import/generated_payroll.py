@@ -67,7 +67,7 @@ def generated_approval_state(company: str | None, payroll_month, sheet: str) -> 
 	row = frappe.db.get_value(
 		"Generated Payroll",
 		_key(company, month, sheet),
-		["name", "status"],
+		["name", "status", "rejection_reason", "submitted_by"],
 		as_dict=True,
 	)
 	if not has_rows and not row:
@@ -76,6 +76,8 @@ def generated_approval_state(company: str | None, payroll_month, sheet: str) -> 
 		"applies": True,
 		"name": row.name if row else None,
 		"status": (row.status if row else None) or "Generated",
+		"rejection_reason": (row.rejection_reason if row else None) or "",
+		"submitted_by": row.submitted_by if row else None,
 		"company": company,
 		"payroll_month": month.isoformat(),
 		"payroll_sheet_type": sheet,
@@ -175,6 +177,12 @@ def submit_generated_payroll(company: str, payroll_month: str, payroll_sheet_typ
 	doc.md_approved_by = None
 	doc.md_approved_on = None
 	doc.save()
+	_notify_payroll_bell(
+		doc,
+		"daf",
+		_("{0} for {1} is waiting for your approval.").format(doc.payroll_sheet_type, _period_label(doc)),
+	)
+	_notify_payroll_email(doc, "DAF", "pending")
 	frappe.db.commit()
 	return {"status": doc.status, "name": doc.name}
 
@@ -192,6 +200,12 @@ def daf_approve_generated_payroll(company: str, payroll_month: str, payroll_shee
 	doc.rejection_reason = None
 	doc.status = "Pending MD"
 	doc.save()
+	_notify_payroll_bell(
+		doc,
+		"md",
+		_("{0} for {1} is waiting for your approval.").format(doc.payroll_sheet_type, _period_label(doc)),
+	)
+	_notify_payroll_email(doc, "MD", "pending")
 	frappe.db.commit()
 	return {"status": doc.status, "name": doc.name}
 
@@ -209,6 +223,12 @@ def md_approve_generated_payroll(company: str, payroll_month: str, payroll_sheet
 	doc.rejection_reason = None
 	doc.status = "Approved"
 	doc.save()
+	_notify_payroll_bell(
+		doc,
+		"submitter",
+		_("{0} for {1} has been approved.").format(doc.payroll_sheet_type, _period_label(doc)),
+	)
+	_notify_payroll_email(doc, "HR", "approved")
 	frappe.db.commit()
 	return {"status": doc.status, "name": doc.name}
 
@@ -232,5 +252,80 @@ def reject_generated_payroll(
 	doc.status = "Rejected"
 	doc.rejection_reason = (rejection_reason or "").strip() or _("Rejected")
 	doc.save()
+	_notify_payroll_bell(
+		doc,
+		"submitter",
+		_("{0} for {1} was rejected. Reason: {2}").format(
+			doc.payroll_sheet_type, _period_label(doc), doc.rejection_reason
+		),
+	)
+	_notify_payroll_email(doc, "HR", "rejected")
 	frappe.db.commit()
 	return {"status": doc.status, "name": doc.name}
+
+
+def _period_label(doc) -> str:
+	month = normalize_payroll_month(doc.payroll_month)
+	if not month:
+		return doc.payroll_sheet_type or ""
+	return month.strftime("%B %Y")
+
+
+def _notify_payroll_email(doc, audience: str, kind: str) -> None:
+	from hrms.payroll.payroll_import.payroll_excel_upload_email import notify_generated_payroll
+
+	notify_generated_payroll(doc, audience, kind)
+
+
+def _notify_payroll_bell(doc, audience: str, title: str) -> None:
+	"""Bell alert for the approver whose turn it is, or for the person who sent the payroll."""
+	if audience == "submitter":
+		users = [doc.submitted_by] if doc.submitted_by else []
+	else:
+		users = _approver_users(audience)
+	me = frappe.session.user
+	for user in users:
+		if not user or user in ("Guest", me):
+			continue
+		if not frappe.db.get_value("User", user, "enabled"):
+			continue
+		log = frappe.new_doc("Notification Log")
+		log.for_user = user
+		log.from_user = me
+		log.type = "Alert"
+		log.title = title
+		log.document_type = "Generated Payroll"
+		log.document_name = doc.name
+		log.link = "/app/staff-payroll-dashboard"
+		log.insert(ignore_permissions=True)
+
+
+def _approver_users(office: str) -> list[str]:
+	roles = {"daf": ("DAF",), "md": ("MD",), "hr": ("HR Manager", "HR User")}.get(office, ())
+	users = set()
+	for role in roles:
+		users.update(
+			frappe.get_all(
+				"Has Role",
+				filters={"role": role, "parenttype": "User"},
+				pluck="parent",
+			)
+		)
+	cover = {"daf": "cover_daf", "md": "cover_md", "hr": "cover_hr"}.get(office)
+	if cover and frappe.db.exists("DocType", "Acting Approver"):
+		from frappe.utils import getdate
+
+		today = getdate()
+		rows = frappe.get_all(
+			"Acting Approver",
+			filters={"enabled": 1, cover: 1},
+			fields=["acting_user", "from_date", "to_date"],
+		)
+		for row in rows:
+			if row.from_date and getdate(row.from_date) > today:
+				continue
+			if row.to_date and getdate(row.to_date) < today:
+				continue
+			if row.acting_user:
+				users.add(row.acting_user)
+	return list(users)

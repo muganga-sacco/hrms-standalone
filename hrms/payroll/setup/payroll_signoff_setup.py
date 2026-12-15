@@ -39,7 +39,7 @@ def ensure_payroll_signoff():
 					"fieldtype": "Check",
 					"insert_after": "payslip_email_section",
 					"default": "1",
-					"description": "Email the next approver (HR, DAF, or MD) when a payslip request is waiting.",
+					"description": "Email the next approver (HR, DAF, or MD) when a payslip request or a payroll sheet is waiting.",
 				},
 				{
 					"fieldname": "payslip_email_account",
@@ -54,21 +54,21 @@ def ensure_payroll_signoff():
 					"label": "HR notification emails",
 					"fieldtype": "Small Text",
 					"insert_after": "payslip_email_account",
-					"description": "One or more addresses, comma or new line. If empty, all enabled users with role HR Manager or HR User are emailed.",
+					"description": "One or more addresses, comma or new line. Used first. If empty, enabled users with role HR Manager or HR User are emailed.",
 				},
 				{
 					"fieldname": "daf_payslip_notification_emails",
 					"label": "DAF notification emails",
 					"fieldtype": "Small Text",
 					"insert_after": "hr_payslip_notification_emails",
-					"description": "One or more addresses, comma or new line. If empty, all enabled users with role DAF are emailed.",
+					"description": "One or more addresses, comma or new line. Used first. If empty, enabled users with role DAF are emailed.",
 				},
 				{
 					"fieldname": "md_payslip_notification_emails",
 					"label": "MD notification emails",
 					"fieldtype": "Small Text",
 					"insert_after": "daf_payslip_notification_emails",
-					"description": "MD addresses (comma or new line). Payslip requests waiting for MD are sent only here, not to every user with the MD role.",
+					"description": "One or more addresses, comma or new line. Used first. If empty, enabled users with role MD are emailed.",
 				},
 			],
 			"User": [
