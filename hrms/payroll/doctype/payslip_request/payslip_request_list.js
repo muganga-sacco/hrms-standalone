@@ -20,15 +20,24 @@ frappe.listview_settings["Payslip Request"] = {
 		const from_my_payslips =
 			prev && prev[0] === "Workspaces" && (prev[1] || "") === "My Payslips";
 		const acting = frappe.boot.hrms_acting || {};
+		const away = frappe.boot.hrms_away || {};
+		const can_office = (has_role, is_away, is_acting) => {
+			if (frappe.session.user === "Administrator") {
+				return true;
+			}
+			if (is_away) {
+				return false;
+			}
+			return has_role || is_acting;
+		};
 		const is_approver =
-			frappe.session.user === "Administrator" ||
-			frappe.user.has_role("HR Manager") ||
-			frappe.user.has_role("HR User") ||
-			frappe.user.has_role("DAF") ||
-			frappe.user.has_role("MD") ||
-			acting.hr ||
-			acting.daf ||
-			acting.md;
+			can_office(
+				frappe.user.has_role("HR Manager") || frappe.user.has_role("HR User"),
+				away.hr,
+				acting.hr
+			) ||
+			can_office(frappe.user.has_role("DAF"), away.daf, acting.daf) ||
+			can_office(frappe.user.has_role("MD"), away.md, acting.md);
 
 		const self_employee = (callback) => {
 			frappe.call({

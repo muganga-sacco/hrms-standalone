@@ -263,9 +263,13 @@ def get_permission_query_conditions(user: str) -> str:
 
 		return ""
 
+	from hrms.payroll.payroll_import.acting_approver import acting_period_sql
+
+	period_sql = acting_period_sql(user)
+
 	if not user_can_request_own_payslip(user):
 
-		return "1=0"
+		return period_sql or "1=0"
 
 	employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
 
@@ -273,17 +277,25 @@ def get_permission_query_conditions(user: str) -> str:
 
 	if not employee:
 
-		return f"`tabPayslip Request`.owner = {escaped_user}"
+		own_sql = f"`tabPayslip Request`.owner = {escaped_user}"
 
-	escaped_employee = frappe.db.escape(employee)
+	else:
 
-	return (
+		escaped_employee = frappe.db.escape(employee)
 
-		f"(`tabPayslip Request`.employee = {escaped_employee} "
+		own_sql = (
 
-		f"OR `tabPayslip Request`.owner = {escaped_user})"
+			f"(`tabPayslip Request`.employee = {escaped_employee} "
 
-	)
+			f"OR `tabPayslip Request`.owner = {escaped_user})"
+
+		)
+
+	if period_sql:
+
+		return f"({own_sql} OR {period_sql})"
+
+	return own_sql
 
 
 
@@ -291,11 +303,37 @@ def get_permission_query_conditions(user: str) -> str:
 
 def has_permission(doc, ptype: str, user: str) -> bool:
 
-	if user_has_hr_payroll_access(user):
+	roles = set(frappe.get_roles(user)) if user and user not in ("Guest",) else set()
+
+	if user == "Administrator" or ({"HR Manager", "HR User"} & roles):
 
 		return True
 
 	if user_can_see_all_payslip_requests(user) and ptype in ("read", "print", "report", "select"):
+
+		return True
+
+	from hrms.payroll.payroll_import.acting_approver import (
+
+		active_acting_rows,
+
+		request_within_acting_period,
+
+		user_already_approver,
+
+	)
+
+	if (
+
+		not user_already_approver(user)
+
+		and active_acting_rows(user)
+
+		and ptype in ("read", "print", "report", "select")
+
+		and request_within_acting_period(doc, user)
+
+	):
 
 		return True
 
@@ -541,6 +579,10 @@ def approve_payslip_request(docname: str):
 
 		frappe.throw(_("Only requests waiting for HR can be approved."))
 
+	from hrms.payroll.payroll_import.acting_approver import assert_may_decide_payslip
+
+	assert_may_decide_payslip(doc, "hr")
+
 	_block_self_approval(doc)
 
 	from hrms.payroll.payroll_import.payroll_signoff import approver_profile
@@ -603,6 +645,10 @@ def daf_approve_payslip_request(docname: str):
 
 		frappe.throw(_("Only requests waiting for DAF can be approved."))
 
+	from hrms.payroll.payroll_import.acting_approver import assert_may_decide_payslip
+
+	assert_may_decide_payslip(doc, "daf")
+
 	_block_self_approval(doc)
 
 	flow = (doc.approval_flow or "Staff").strip() or "Staff"
@@ -659,6 +705,10 @@ def md_approve_payslip_request(docname: str):
 
 		frappe.throw(_("Only requests waiting for MD can be approved."))
 
+	from hrms.payroll.payroll_import.acting_approver import assert_may_decide_payslip
+
+	assert_may_decide_payslip(doc, "md")
+
 	_block_self_approval(doc)
 
 	approver_profile(frappe.session.user, request=doc, prefer="verified")
@@ -702,6 +752,14 @@ def reject_payslip_request(docname: str, rejection_reason: str | None = None):
 	if not (user_has_hr_payroll_access() or user_has_daf_access() or user_has_md_access()):
 
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	from hrms.payroll.payroll_import.acting_approver import assert_may_decide_payslip
+
+	office = {"Pending HR": "hr", "Pending": "hr", "Pending DAF": "daf", "Pending MD": "md"}.get(doc.status)
+
+	if office:
+
+		assert_may_decide_payslip(doc, office)
 
 	_block_self_approval(doc)
 

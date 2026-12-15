@@ -26,18 +26,13 @@ def user_has_hr_payroll_access(user: str | None = None) -> bool:
 
 
 def user_can_see_all_payslip_requests(user: str | None = None) -> bool:
-	"""HR, DAF, MD, and Administrator see every payslip request. Other staff see only their own."""
+	"""HR, DAF, MD, and Administrator see every payslip request. An acting person who does not already have one of those roles is limited to the acting period."""
 	user = user or frappe.session.user
 	if user == "Guest":
 		return False
 	if user == "Administrator":
 		return True
-	if PAYSLIP_REQUEST_ALL_ROLES & set(frappe.get_roles(user)):
-		return True
-	from hrms.payroll.payroll_import.acting_approver import session_acting_flags
-
-	flags = session_acting_flags(user)
-	return bool(flags.get("hr") or flags.get("daf") or flags.get("md"))
+	return bool(PAYSLIP_REQUEST_ALL_ROLES & set(frappe.get_roles(user)))
 
 
 def user_can_view_staff_payroll_dashboard(user: str | None = None) -> bool:

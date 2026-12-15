@@ -5,27 +5,40 @@ function payroll_acting_flags() {
 	return frappe.boot.hrms_acting || {};
 }
 
+function payroll_away_flags() {
+	return frappe.boot.hrms_away || {};
+}
+
+function payslip_can_approve_office(has_role, away, acting) {
+	if (frappe.session.user === "Administrator") {
+		return true;
+	}
+	if (away) {
+		return false;
+	}
+	return has_role || acting;
+}
+
 function payslip_is_hr_approver() {
-	return (
-		frappe.session.user === "Administrator" ||
-		frappe.user.has_role("HR Manager") ||
-		frappe.user.has_role("HR User") ||
+	return payslip_can_approve_office(
+		frappe.user.has_role("HR Manager") || frappe.user.has_role("HR User"),
+		payroll_away_flags().hr,
 		payroll_acting_flags().hr
 	);
 }
 
 function payslip_is_daf() {
-	return (
-		frappe.session.user === "Administrator" ||
-		frappe.user.has_role("DAF") ||
+	return payslip_can_approve_office(
+		frappe.user.has_role("DAF"),
+		payroll_away_flags().daf,
 		payroll_acting_flags().daf
 	);
 }
 
 function payslip_is_md() {
-	return (
-		frappe.session.user === "Administrator" ||
-		frappe.user.has_role("MD") ||
+	return payslip_can_approve_office(
+		frappe.user.has_role("MD"),
+		payroll_away_flags().md,
 		payroll_acting_flags().md
 	);
 }
