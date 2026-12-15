@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import now_datetime
+from frappe.utils import getdate, now_datetime
 
 from hrms.payroll.payroll_import.payroll_access import throw_if_not_hr_payroll
 from hrms.payroll.payroll_import.payroll_employee_link import (
@@ -208,6 +208,7 @@ def generate_payroll_from_hr(docname: str, employee: str | None = None, source_a
 		frappe.throw(_("Payroll month record {0} was missing. Click Generate payroll again.").format(docname))
 	doc = frappe.get_doc("Payroll Excel Upload", docname)
 	doc.flags.ignore_permissions = True
+	throw_if_payroll_month_not_started(doc.payroll_year, doc.payroll_month_name)
 	if doc.status in ("Pending DAF", "Pending MD", "Approved"):
 		frappe.throw(
 			_("This payroll is {0}. Reject it before generating again.").format(doc.status)
@@ -282,10 +283,26 @@ def _attach_generated_excel(doc) -> None:
 	doc.db_set("payroll_file", file_doc.file_url, update_modified=False)
 
 
+def throw_if_payroll_month_not_started(payroll_year, payroll_month_name) -> None:
+	"""A month can be generated only after that month has started."""
+	if payroll_month_name not in PAYROLL_MONTHS:
+		frappe.throw(_("Month is required."))
+	year = int(payroll_year)
+	month_number = PAYROLL_MONTHS.index(payroll_month_name) + 1
+	today = getdate()
+	if (year, month_number) > (today.year, today.month):
+		frappe.throw(
+			_("Payroll for {0} {1} cannot be generated yet. Generate it when that month starts.").format(
+				payroll_month_name, year
+			)
+		)
+
+
 @frappe.whitelist()
 def run_month_payroll(company: str, payroll_year: str, payroll_month_name: str):
 	"""Write payroll rows from Employee packages. Does not create a Payroll Excel Upload."""
 	throw_if_not_hr_payroll()
+	throw_if_payroll_month_not_started(payroll_year, payroll_month_name)
 	if not company:
 		frappe.throw(_("Company is required."))
 	created = []
@@ -337,6 +354,7 @@ def generate_payroll_from_employee(
 	company = emp.company
 	if not company:
 		frappe.throw(_("Set Company on this Employee."))
+	throw_if_payroll_month_not_started(payroll_year, payroll_month_name)
 	if (scope or "This Employee") == "All Employees":
 		return run_month_payroll(company, payroll_year, payroll_month_name)
 
@@ -419,6 +437,7 @@ def _write_generated_sheet(
 	)
 	from hrms.payroll.payroll_import.muganga_payroll_generate import generate_from_hr
 
+	throw_if_payroll_month_not_started(year, month_name)
 	month_number = PAYROLL_MONTHS.index(month_name) + 1
 	payroll_month = f"{year}-{month_number:02d}-01"
 	if generated_sheet_is_locked(company, payroll_month, sheet):

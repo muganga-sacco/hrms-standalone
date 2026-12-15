@@ -25,6 +25,33 @@ frappe.ui.form.on("Employee", {
 	},
 });
 
+function payroll_month_has_started(year, month_name) {
+	const months = [
+		"January",
+		"February",
+		"March",
+		"April",
+		"May",
+		"June",
+		"July",
+		"August",
+		"September",
+		"October",
+		"November",
+		"December",
+	];
+	const month_index = months.indexOf(month_name);
+	const now = frappe.datetime.str_to_obj(frappe.datetime.nowdate());
+	const payroll_year = parseInt(year, 10);
+	if (!payroll_year || month_index < 0) {
+		return false;
+	}
+	return (
+		payroll_year < now.getFullYear() ||
+		(payroll_year === now.getFullYear() && month_index <= now.getMonth())
+	);
+}
+
 function can_generate_payroll() {
 	if (frappe.session.user === "Administrator") {
 		return true;
@@ -62,6 +89,15 @@ function prompt_generate_payroll(frm) {
 		"December",
 	];
 	const run = (values) => {
+		if (!payroll_month_has_started(values.payroll_year, values.payroll_month_name)) {
+			frappe.msgprint(
+				__("Payroll for {0} {1} cannot be generated yet. Generate it when that month starts.", [
+					values.payroll_month_name,
+					values.payroll_year,
+				])
+			);
+			return;
+		}
 		frappe.call({
 			method:
 				"hrms.payroll.doctype.payroll_excel_upload.payroll_excel_upload.generate_payroll_from_employee",

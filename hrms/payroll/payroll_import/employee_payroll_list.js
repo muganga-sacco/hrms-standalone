@@ -61,6 +61,35 @@
 					},
 				],
 				(values) => {
+					const months_started = [
+						"January",
+						"February",
+						"March",
+						"April",
+						"May",
+						"June",
+						"July",
+						"August",
+						"September",
+						"October",
+						"November",
+						"December",
+					];
+					const month_index = months_started.indexOf(values.payroll_month_name);
+					const now = frappe.datetime.str_to_obj(frappe.datetime.nowdate());
+					const payroll_year = parseInt(values.payroll_year, 10);
+					const started =
+						payroll_year < now.getFullYear() ||
+						(payroll_year === now.getFullYear() && month_index <= now.getMonth());
+					if (!started) {
+						frappe.msgprint(
+							__(
+								"Payroll for {0} {1} cannot be generated yet. Generate it when that month starts.",
+								[values.payroll_month_name, values.payroll_year]
+							)
+						);
+						return;
+					}
 					frappe.call({
 						method:
 							"hrms.payroll.doctype.payroll_excel_upload.payroll_excel_upload.generate_payroll_from_employees",
