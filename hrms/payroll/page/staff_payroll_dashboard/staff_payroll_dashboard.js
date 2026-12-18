@@ -530,13 +530,11 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 							<th rowspan="3" class="num">Net before CBHI</th>
 							<th rowspan="3" class="num">RSSB CBHI Scheme 0.5%</th>
 							<th rowspan="3" class="num col-yellow">Net Salary</th>
-							<th rowspan="3" class="num col-yellow">Net Salary</th>
 							<th rowspan="3" class="num">MUGANGA SACCO SOCIAL FUND</th>
 							<th rowspan="3" class="num">RPF</th>
 							<th rowspan="3" class="num">BRD Scholar loan Repayment</th>
 							<th rowspan="3" class="num">Sport Subscription reimbursement</th>
 							<th colspan="2" class="hdr-insurance" rowspan="2">INSURANCE DEDUCTIONS</th>
-							<th rowspan="3" class="num col-yellow">Net paid</th>
 							<th rowspan="3" class="num col-yellow">Net paid</th>
 							<th rowspan="3" class="num col-green">Compulsory Saving</th>
 							<th rowspan="3" class="col-green">Compulsory saving Account</th>
@@ -856,7 +854,6 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				"cbhi",
 			])}
 			<td class="num col-yellow">${this.fmt(row.net_salary)}</td>
-			<td class="num col-yellow">${this.fmt(row.net_salary)}</td>
 			${this.num_cells(row, [
 				"muganga_sacco_social_fund",
 				"rpf",
@@ -865,7 +862,6 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				"insurance_sanlam",
 				"insurance_prime",
 			])}
-			<td class="num col-yellow">${this.fmt(row.net_paid)}</td>
 			<td class="num col-yellow">${this.fmt(row.net_paid)}</td>
 			<td class="num col-green">${this.fmt(row.compulsory_saving)}</td>
 			<td class="col-green">${this.esc(row.compulsory_saving_account)}</td>
@@ -896,7 +892,6 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				"cbhi",
 			])}
 			<td class="num col-yellow">${this.fmt(totals.net_salary)}</td>
-			<td class="num col-yellow">${this.fmt(totals.net_salary)}</td>
 			${this.num_cells(totals, [
 				"muganga_sacco_social_fund",
 				"rpf",
@@ -905,7 +900,6 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 				"insurance_sanlam",
 				"insurance_prime",
 			])}
-			<td class="num col-yellow">${this.fmt(totals.net_paid)}</td>
 			<td class="num col-yellow">${this.fmt(totals.net_paid)}</td>
 			<td class="num col-green">${this.fmt(totals.compulsory_saving)}</td>
 			<td></td>

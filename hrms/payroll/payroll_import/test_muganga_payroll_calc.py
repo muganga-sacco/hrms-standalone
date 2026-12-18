@@ -2,6 +2,7 @@
 # License: GNU General Public License v3. See license.txt
 
 from datetime import date
+from decimal import Decimal
 
 from hrms.payroll.payroll_import.muganga_payroll_calc import (
 	calculate_lumpsum,
@@ -9,6 +10,7 @@ from hrms.payroll.payroll_import.muganga_payroll_calc import (
 	calculate_variable,
 	round_rwf,
 	sacco_social_fund,
+	pay_components_for_month,
 	staff_basic_for_month,
 	position_paid_as,
 	staff_paye,
@@ -84,8 +86,8 @@ def test_basic_full_month_and_mid_month_join():
 	assert joined == 150_000
 
 
-def test_acting_30_days_or_less_splits_the_month():
-	# 1–9 March on his basic, 10–30 March on the acting basic. 21 days is not more than 30.
+def test_acting_30_days_or_less_stays_on_his_own_pay():
+	# 10–30 March is 21 days. The acting amounts have not started.
 	basic, position = staff_basic_for_month(
 		400_000,
 		2026,
@@ -100,26 +102,60 @@ def test_acting_30_days_or_less_splits_the_month():
 			}
 		],
 	)
-	assert basic == 540_000
+	assert basic == 400_000
 	assert position is None
 
 
-def test_acting_longer_than_30_days_uses_acting_basic():
+def test_acting_starts_on_day_31():
+	# 11 Nov is day 1. November stays on his own basic. 11 Dec is day 31.
 	acting = {
-		"position": "Branch Manager",
-		"basic_salary": 600_000,
-		"from_date": date(2026, 11, 1),
-		"to_date": date(2026, 12, 15),
+		"position": "Director of IT",
+		"basic_salary": 1_500_000,
+		"transport_allowance": 80_000,
+		"itc_allowance": 40_000,
+		"ict_allowance": 20_000,
+		"lumpsum_amount": 300_000,
+		"from_date": date(2026, 11, 11),
 	}
-	november, november_position = staff_basic_for_month(
-		400_000, 2026, 11, date_of_joining=date(2020, 1, 1), acting=[acting]
+	own = {
+		"basic": 900_000,
+		"transport": 60_000,
+		"itc": 10_000,
+		"ict": 0,
+		"lumpsum": 100_000,
+	}
+	november = pay_components_for_month(own, 2026, 11, date_of_joining=date(2020, 1, 1), acting=[acting])
+	december = pay_components_for_month(own, 2026, 12, date_of_joining=date(2020, 1, 1), acting=[acting])
+	january = pay_components_for_month(own, 2027, 1, date_of_joining=date(2020, 1, 1), acting=[acting])
+	assert november["basic"] == 900_000
+	assert november["transport"] == 60_000
+	assert november["lumpsum"] == 100_000
+	assert november["position"] is None
+	# 1–10 Dec own, 11–30 Dec acting.
+	assert december["basic"] == 1_300_000
+	assert december["transport"] == Decimal("73333.33")
+	assert december["itc"] == 30_000
+	assert december["ict"] == Decimal("13333.33")
+	assert december["lumpsum"] == Decimal("233333.33")
+	assert december["position"] is None
+	assert january["basic"] == 1_500_000
+	assert january["transport"] == 80_000
+	assert january["lumpsum"] == 300_000
+	assert january["position"] == "Director of IT"
+
+
+def test_days_worked_scale_allowances_and_lumpsum():
+	# Joined 16 March: 15 pay days out of 30.
+	paid = pay_components_for_month(
+		{"basic": 300_000, "transport": 60_000, "itc": 30_000, "ict": 0, "lumpsum": 90_000},
+		2026,
+		3,
+		date_of_joining=date(2026, 3, 16),
 	)
-	december, _december_position = staff_basic_for_month(
-		400_000, 2026, 12, date_of_joining=date(2020, 1, 1), acting=[acting]
-	)
-	assert november == 600_000
-	assert november_position == "Branch Manager"
-	assert december == 500_000
+	assert paid["basic"] == 150_000
+	assert paid["transport"] == 30_000
+	assert paid["itc"] == 15_000
+	assert paid["lumpsum"] == 45_000
 
 
 def test_acting_title_uses_the_real_position():

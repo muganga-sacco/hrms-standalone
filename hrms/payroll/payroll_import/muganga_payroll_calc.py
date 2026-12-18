@@ -59,20 +59,44 @@ def staff_basic_for_month(
 	relieving_date=None,
 	acting=None,
 ) -> tuple[Decimal, str | None]:
-	"""Basic for a 30-day payroll month.
+	"""Basic for a 30-day payroll month. See pay_components_for_month."""
+	paid = pay_components_for_month(
+		{"basic": own_basic},
+		year,
+		month,
+		date_of_joining=date_of_joining,
+		relieving_date=relieving_date,
+		acting=acting,
+	)
+	return paid["basic"], paid["position"]
 
-	Days in his own position use his basic. Days he is acting use the acting
-	position basic. Each part is divided by 30. An acting appointment longer
-	than 30 days makes his basic the acting basic for every day he is acting.
-	When the acting has ended, those days return to his own basic.
+
+def pay_components_for_month(
+	own: dict,
+	year: int,
+	month: int,
+	date_of_joining=None,
+	relieving_date=None,
+	acting=None,
+) -> dict:
+	"""Pay for a 30-day month, split by the days actually worked.
+
+	Each worked day adds that day's amount, and the total is divided by 30.
+	A day before joining or after relieving adds nothing, so basic, allowances,
+	and lumpsum all follow the days worked.
+
+	The first 30 days of an acting appointment stay on his own amounts.
+	From the 31st day, a day still inside the appointment uses the acting
+	position's amount for that component. When the appointment ends, later
+	days return to his own amounts.
 	"""
-	own = _d(own_basic)
 	joining = _as_date(date_of_joining)
 	relieving = _as_date(relieving_date)
 	periods = _acting_periods(acting)
-	amount = Decimal("0")
+	keys = list(own)
+	totals = {key: Decimal("0") for key in keys}
 	paid_days = 0
-	acting_days = 0
+	acting_pay_days = 0
 	acting_position = None
 	for slot in _pay_slots(year, month):
 		if joining and slot < joining:
@@ -81,15 +105,21 @@ def staff_basic_for_month(
 			continue
 		paid_days += 1
 		period = _acting_on(slot, periods)
-		if period:
-			amount += period["basic"]
-			acting_days += 1
+		use_acting = bool(period) and _appointment_day(slot, period) > 30
+		if use_acting:
+			acting_pay_days += 1
 			acting_position = period["position"]
-		else:
-			amount += own
-	basic = (amount / Decimal("30")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-	position = acting_position if paid_days and acting_days == paid_days else None
-	return basic, position
+		for key in keys:
+			if use_acting and key in period:
+				totals[key] += period[key]
+			else:
+				totals[key] += _d(own.get(key))
+	paid = {
+		key: (totals[key] / Decimal("30")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+		for key in keys
+	}
+	paid["position"] = acting_position if paid_days and acting_pay_days == paid_days else None
+	return paid
 
 
 def _pay_slots(year: int, month: int) -> list[date]:
@@ -104,15 +134,32 @@ def _acting_periods(acting) -> list[dict]:
 		start = _as_date(row.get("from_date"))
 		if not start:
 			continue
-		periods.append(
-			{
-				"from_date": start,
-				"to_date": _as_date(row.get("to_date")),
-				"basic": _d(row.get("basic_salary") if row.get("basic_salary") is not None else row.get("basic")),
-				"position": (row.get("position") or "").strip() or None,
-			}
-		)
+		period = {
+			"from_date": start,
+			"to_date": _as_date(row.get("to_date")),
+			"position": (row.get("position") or "").strip() or None,
+		}
+		for key, names in _ACTING_AMOUNT_KEYS:
+			for name in names:
+				if name in row and row.get(name) is not None:
+					period[key] = _d(row.get(name))
+					break
+		periods.append(period)
 	return periods
+
+
+_ACTING_AMOUNT_KEYS = (
+	("basic", ("basic", "basic_salary")),
+	("transport", ("transport", "transport_allowance")),
+	("itc", ("itc", "itc_allowance")),
+	("ict", ("ict", "ict_allowance")),
+	("lumpsum", ("lumpsum", "lumpsum_amount")),
+)
+
+
+def _appointment_day(slot: date, period: dict) -> int:
+	"""1 on the start date. The acting amounts begin on day 31."""
+	return (slot - period["from_date"]).days + 1
 
 
 def _acting_on(slot: date, periods: list[dict]) -> dict | None:

@@ -15,8 +15,8 @@ from hrms.payroll.payroll_import.muganga_payroll_calc import (
 	calculate_lumpsum,
 	calculate_staff,
 	calculate_variable,
+	pay_components_for_month,
 	position_paid_as,
-	staff_basic_for_month,
 )
 from hrms.payroll.payroll_import.payroll_month_utils import (
 	normalize_employee_id_number,
@@ -82,24 +82,29 @@ def _staff_rows(company: str, month: date, employee: str | None = None) -> list[
 	)
 	rows = []
 	for emp in employees:
-		basic, acting_position = staff_basic_for_month(
-			emp.get("payroll_basic_salary"),
+		paid = pay_components_for_month(
+			{
+				"basic": emp.get("payroll_basic_salary"),
+				"transport": emp.get("payroll_transport_allowance"),
+				"itc": emp.get("payroll_itc_allowance"),
+				"ict": emp.get("payroll_ict_allowance"),
+			},
 			month.year,
 			month.month,
 			date_of_joining=emp.get("date_of_joining"),
 			relieving_date=emp.get("relieving_date"),
 			acting=_acting_appointments(emp.name),
 		)
-		basic = float(basic)
+		basic = float(paid["basic"])
 		if basic <= 0:
 			continue
-		if acting_position:
-			emp["designation"] = acting_position
+		if paid["position"]:
+			emp["designation"] = paid["position"]
 		package = {
 			"basic_salary": basic,
-			"transport_allowance": emp.get("payroll_transport_allowance"),
-			"itc_allowance": emp.get("payroll_itc_allowance"),
-			"ict_allowance": emp.get("payroll_ict_allowance"),
+			"transport_allowance": float(paid["transport"]),
+			"itc_allowance": float(paid["itc"]),
+			"ict_allowance": float(paid["ict"]),
 			"sport_subscription": emp.get("payroll_sport_subscription"),
 			"insurance_sanlam": emp.get("payroll_insurance_sanlam"),
 			"insurance_prime": emp.get("payroll_insurance_prime"),
@@ -140,7 +145,19 @@ def _lumpsum_rows(company: str, month: date, employee: str | None = None) -> lis
 		amount = float(emp.get("payroll_lumpsum_amount") or 0)
 		if amount <= 0:
 			continue
-		calc = calculate_lumpsum(amount)
+		paid = pay_components_for_month(
+			{"lumpsum": amount},
+			month.year,
+			month.month,
+			date_of_joining=emp.get("date_of_joining"),
+			relieving_date=emp.get("relieving_date"),
+			acting=_acting_appointments(emp.name),
+		)
+		if float(paid["lumpsum"]) <= 0:
+			continue
+		if paid["position"]:
+			emp["designation"] = paid["position"]
+		calc = calculate_lumpsum(paid["lumpsum"])
 		rows.append(_row_from_employee(emp, calc))
 	if not rows:
 		if employee:
@@ -231,6 +248,7 @@ def _company_employees(company: str, extra: list[str], employee: str | None = No
 		"employee_name",
 		"employee_number",
 		"date_of_joining",
+		"relieving_date",
 		"department",
 		"designation",
 		"bank_name",
@@ -255,7 +273,12 @@ def _acting_appointments(employee: str) -> list[dict]:
 		fields=["position", "from_date", "to_date"],
 	)
 	for row in rows:
-		row["basic_salary"] = acting_position_basic(row.get("position"), employee)
+		package = acting_position_package(row.get("position"), employee)
+		row["basic_salary"] = package.get("basic") or 0
+		row["transport_allowance"] = package.get("transport") or 0
+		row["itc_allowance"] = package.get("itc") or 0
+		row["ict_allowance"] = package.get("ict") or 0
+		row["lumpsum_amount"] = package.get("lumpsum") or 0
 	return rows
 
 
@@ -268,8 +291,13 @@ def apply_acting_position_basics(doc, method=None):
 @frappe.whitelist()
 def acting_position_basic(designation: str | None, employee: str | None = None) -> float:
 	"""Basic of the real position. Ag. Director of IT uses Director of IT."""
+	return float(acting_position_package(designation, employee).get("basic") or 0)
+
+
+def acting_position_package(designation: str | None, employee: str | None = None) -> dict:
+	"""Basic, allowances, and lumpsum of the real position."""
 	if not designation:
-		return 0
+		return {}
 	paid_as = position_paid_as(designation)
 	names = []
 	if paid_as.lower() != designation.strip().lower():
@@ -278,10 +306,10 @@ def acting_position_basic(designation: str | None, employee: str | None = None) 
 			names.append(matched)
 	names.append(designation)
 	for name in names:
-		amount = _holder_basic(name, employee)
-		if amount:
-			return amount
-	return 0
+		package = _holder_package(name, employee)
+		if package.get("basic"):
+			return package
+	return {}
 
 
 def _designation_named(label: str) -> str | None:
@@ -292,19 +320,39 @@ def _designation_named(label: str) -> str | None:
 	return None
 
 
-def _holder_basic(designation: str, employee: str | None) -> float:
+def _holder_package(designation: str, employee: str | None) -> dict:
 	filters = {"status": "Active", "designation": designation}
 	if employee:
 		filters["name"] = ["!=", employee]
-	rows = frappe.get_all("Employee", filters=filters, fields=["payroll_basic_salary"])
-	amounts = [float(row.payroll_basic_salary or 0) for row in rows if float(row.payroll_basic_salary or 0) > 0]
-	if not amounts:
-		return 0
-	# One position, one basic. If several holders differ, use the basic most of them have.
+	rows = frappe.get_all(
+		"Employee",
+		filters=filters,
+		fields=[
+			"payroll_basic_salary",
+			"payroll_transport_allowance",
+			"payroll_itc_allowance",
+			"payroll_ict_allowance",
+			"payroll_lumpsum_amount",
+			"receives_lumpsum",
+		],
+	)
+	holders = [row for row in rows if float(row.payroll_basic_salary or 0) > 0]
+	if not holders:
+		return {}
 	counts = {}
-	for amount in amounts:
+	for row in holders:
+		amount = float(row.payroll_basic_salary)
 		counts[amount] = counts.get(amount, 0) + 1
-	return max(counts, key=lambda amount: (counts[amount], amount))
+	basic = max(counts, key=lambda amount: (counts[amount], amount))
+	holder = next(row for row in holders if float(row.payroll_basic_salary) == basic)
+	lumpsum = float(holder.payroll_lumpsum_amount or 0) if int(holder.receives_lumpsum or 0) else 0
+	return {
+		"basic": basic,
+		"transport": float(holder.payroll_transport_allowance or 0),
+		"itc": float(holder.payroll_itc_allowance or 0),
+		"ict": float(holder.payroll_ict_allowance or 0),
+		"lumpsum": lumpsum,
+	}
 
 
 def _loans_for_month(employee: str, month: date) -> dict:
