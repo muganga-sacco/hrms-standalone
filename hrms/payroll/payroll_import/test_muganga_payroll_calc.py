@@ -141,7 +141,7 @@ def test_acting_starts_on_day_31():
 	assert january["basic"] == 1_500_000
 	assert january["transport"] == 80_000
 	assert january["lumpsum"] == 300_000
-	assert january["position"] == "Director of IT"
+	assert january["position"] == "Ag. Director of IT"
 
 
 def test_days_worked_scale_allowances_and_lumpsum():
@@ -163,3 +163,7 @@ def test_acting_title_uses_the_real_position():
 	assert position_paid_as("Ag.DIRECTOR OF IT") == "DIRECTOR OF IT"
 	assert position_paid_as("Acting Director of IT") == "Director of IT"
 	assert position_paid_as("Director of IT") == "Director of IT"
+	from hrms.payroll.payroll_import.muganga_payroll_calc import acting_sheet_title
+
+	assert acting_sheet_title("Director of IT") == "Ag. Director of IT"
+	assert acting_sheet_title("Ag. DIRECTOR OF IT") == "Ag. DIRECTOR OF IT"

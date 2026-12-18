@@ -51,6 +51,14 @@ def position_paid_as(designation: str | None) -> str:
 	return rest or text
 
 
+def acting_sheet_title(designation: str | None) -> str | None:
+	"""The sheet shows Ag. before the title. Pay still uses the real position."""
+	real = position_paid_as(designation)
+	if not real:
+		return None
+	return f"Ag. {real}"
+
+
 def staff_basic_for_month(
 	own_basic,
 	year: int,
@@ -118,7 +126,9 @@ def pay_components_for_month(
 		key: (totals[key] / Decimal("30")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 		for key in keys
 	}
-	paid["position"] = acting_position if paid_days and acting_pay_days == paid_days else None
+	paid["position"] = (
+		acting_sheet_title(acting_position) if paid_days and acting_pay_days == paid_days else None
+	)
 	return paid
 
 
