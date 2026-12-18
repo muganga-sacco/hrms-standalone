@@ -144,6 +144,54 @@ def test_acting_starts_on_day_31():
 	assert january["position"] == "Ag. Director of IT"
 
 
+def test_acting_thirty_pay_days_ignore_the_31st_calendar_day():
+	# 10 Oct is pay day 1. October has 30 pay days, so day 30 is 9 Nov and day 31 is 10 Nov.
+	acting = {
+		"position": "Director of IT",
+		"basic_salary": 1_500_000,
+		"from_date": date(2026, 10, 10),
+		"to_date": date(2026, 12, 31),
+	}
+	october, october_position = staff_basic_for_month(
+		900_000, 2026, 10, date_of_joining=date(2026, 9, 10), acting=[acting]
+	)
+	november, november_position = staff_basic_for_month(
+		900_000, 2026, 11, date_of_joining=date(2026, 9, 10), acting=[acting]
+	)
+	december, december_position = staff_basic_for_month(
+		900_000, 2026, 12, date_of_joining=date(2026, 9, 10), acting=[acting]
+	)
+	assert october == 900_000
+	assert october_position is None
+	assert november == 1_320_000
+	assert november_position is None
+	assert december == 1_500_000
+	assert december_position == "Ag. Director of IT"
+
+
+def test_february_is_a_30_day_payroll_month():
+	# 2026 is not a leap year. Pay days 29 and 30 are both 28 February.
+	full, _position = staff_basic_for_month(300_000, 2026, 2, date_of_joining=date(2020, 1, 1))
+	assert full == 300_000
+	joined, _position = staff_basic_for_month(300_000, 2026, 2, date_of_joining=date(2026, 2, 15))
+	assert joined == 160_000
+	acting = {
+		"position": "Director of IT",
+		"basic_salary": 1_500_000,
+		"from_date": date(2026, 2, 10),
+	}
+	february, february_position = staff_basic_for_month(
+		900_000, 2026, 2, date_of_joining=date(2020, 1, 1), acting=[acting]
+	)
+	march, march_position = staff_basic_for_month(
+		900_000, 2026, 3, date_of_joining=date(2020, 1, 1), acting=[acting]
+	)
+	assert february == 900_000
+	assert february_position is None
+	assert march == 1_320_000
+	assert march_position is None
+
+
 def test_days_worked_scale_allowances_and_lumpsum():
 	# Joined 16 March: 15 pay days out of 30.
 	paid = pay_components_for_month(

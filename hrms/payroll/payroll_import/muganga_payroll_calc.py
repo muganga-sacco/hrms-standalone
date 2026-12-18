@@ -93,10 +93,10 @@ def pay_components_for_month(
 	A day before joining or after relieving adds nothing, so basic, allowances,
 	and lumpsum all follow the days worked.
 
-	The first 30 days of an acting appointment stay on his own amounts.
-	From the 31st day, a day still inside the appointment uses the acting
-	position's amount for that component. When the appointment ends, later
-	days return to his own amounts.
+	The first 30 pay days of an acting appointment stay on his own amounts.
+	Every payroll month has 30 pay days, including a month that has 31 calendar
+	days. From pay day 31, a day still inside the appointment uses the acting
+	position's amount. When the appointment ends, later days return to his own amounts.
 	"""
 	joining = _as_date(date_of_joining)
 	relieving = _as_date(relieving_date)
@@ -106,14 +106,14 @@ def pay_components_for_month(
 	paid_days = 0
 	acting_pay_days = 0
 	acting_position = None
-	for slot in _pay_slots(year, month):
+	for slot_index, slot in enumerate(_pay_slots(year, month), start=1):
 		if joining and slot < joining:
 			continue
 		if relieving and slot > relieving:
 			continue
 		paid_days += 1
 		period = _acting_on(slot, periods)
-		use_acting = bool(period) and _appointment_day(slot, period) > 30
+		use_acting = bool(period) and _appointment_day(slot, period, slot_index) > 30
 		if use_acting:
 			acting_pay_days += 1
 			acting_position = period["position"]
@@ -167,9 +167,35 @@ _ACTING_AMOUNT_KEYS = (
 )
 
 
-def _appointment_day(slot: date, period: dict) -> int:
-	"""1 on the start date. The acting amounts begin on day 31."""
-	return (slot - period["from_date"]).days + 1
+def _appointment_day(slot: date, period: dict, slot_index: int) -> int:
+	"""Pay day 1 is the first pay slot on or after the start. Day 31 uses the acting amounts.
+
+	Each month contributes 30 pay days. A 31-day month does not add a 31st pay day,
+	and a short month still fills 30 by repeating its last day.
+	"""
+	start = period["from_date"]
+	if slot < start:
+		return 0
+	start_index = _first_pay_slot_index(start)
+	if slot.year == start.year and slot.month == start.month:
+		if start_index is None or slot_index < start_index:
+			return 0
+		return slot_index - start_index + 1
+	months_after = (slot.year - start.year) * 12 + (slot.month - start.month)
+	if start_index is None:
+		passed = (months_after - 1) * 30
+	else:
+		passed = (30 - start_index + 1) + (months_after - 1) * 30
+	return passed + slot_index
+
+
+def _first_pay_slot_index(start: date) -> int | None:
+	"""Index 1–30 of the first pay day on or after the start date. None if this month has none."""
+	last = monthrange(start.year, start.month)[1]
+	for index in range(1, 31):
+		if date(start.year, start.month, min(index, last)) >= start:
+			return index
+	return None
 
 
 def _acting_on(slot: date, periods: list[dict]) -> dict | None:
