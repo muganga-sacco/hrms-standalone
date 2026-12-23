@@ -872,6 +872,10 @@ def preview_payslip_for_request(docname: str):
 
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
+
 	if doc.status not in ("Pending", "Pending HR", "Pending DAF", "Pending MD", "Approved"):
 
 		frappe.throw(_("Payslip can be previewed after the request is submitted."))
@@ -915,6 +919,10 @@ def download_payslip_for_request(docname: str):
 	if not _user_may_act_on_own_request(doc):
 
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 
 
 

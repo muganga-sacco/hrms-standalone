@@ -59,7 +59,16 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			acting.daf ||
 			acting.md;
 		this.render_shell();
-		this.make_filters().then(() => this.load_data({ silent: true }));
+		const open = () => this.make_filters().then(() => this.load_data({ silent: true }));
+		if (hrms.salary_access && hrms.salary_access.prompt_unlock) {
+			hrms.salary_access.prompt_unlock((ok) => {
+				if (ok) {
+					open();
+				}
+			});
+			return;
+		}
+		open();
 	}
 
 	render_shell() {

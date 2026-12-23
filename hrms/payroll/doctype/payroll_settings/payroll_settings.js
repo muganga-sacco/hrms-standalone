@@ -25,6 +25,9 @@ frappe.ui.form.on('Payroll Settings', {
 		frm.add_custom_button(__("Email Accounts"), () => {
 			frappe.set_route("List", "Email Account");
 		});
+		if (hrms.salary_access && hrms.salary_access.show_settings_control) {
+			hrms.salary_access.show_settings_control(frm);
+		}
 	},
 
 	encrypt_salary_slips_in_emails: function(frm) {

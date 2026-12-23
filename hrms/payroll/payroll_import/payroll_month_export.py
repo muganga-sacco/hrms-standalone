@@ -275,7 +275,7 @@ def build_payroll_month_excel(
 			cell = ws.cell(row=row_num, column=cidx)
 			cell.border = border
 			formula = STAFF_FORMULAS.get(cidx)
-			if cidx == 24 and flt(record.get("brd_loan")):
+			if cidx == 23 and flt(record.get("brd_loan")):
 				formula = "=ROUND(K{r}*8%,2)"
 			if formula:
 				cell.value = formula.format(r=row_num)

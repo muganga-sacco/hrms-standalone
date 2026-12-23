@@ -15,6 +15,7 @@ source_link = "http://github.com/frappe/hrms"
 # app_include_css = "/assets/hrms/css/hrms.css"
 app_include_js = [
     "hrms.bundle.js",
+    "/assets/hrms/js/salary_access.js?v=20261223b",
 ]
 
 fixtures=[
@@ -106,6 +107,7 @@ after_migrate = [
 	"hrms.payroll.setup.payroll_signoff_setup.ensure_payroll_signoff",
 	"hrms.payroll.setup.ensure_muganga_payroll_setup.ensure_muganga_payroll_setup",
 	"hrms.payroll.setup.ensure_bank_link.ensure_bank_link",
+	"hrms.payroll.setup.ensure_salary_access.ensure_salary_access",
 ]
 
 # Uninstallation
@@ -180,11 +182,15 @@ doc_events = {
     },
     "Timesheet": {"validate": "hrms.hr.utils.validate_active_employee"},
     "Employee": {
-        "onload": "hrms.payroll.payroll_import.muganga_payroll_generate.apply_acting_position_basics",
+        "onload": [
+            "hrms.payroll.payroll_import.muganga_payroll_generate.apply_acting_position_basics",
+            "hrms.payroll.payroll_import.salary_access.hide_employee_salary",
+        ],
         "validate": [
             "hrms.overrides.employee_master.validate_onboarding_process",
             "hrms.payroll.payroll_import.payroll_employee_link.validate_unique_payroll_id",
             "hrms.payroll.payroll_import.muganga_payroll_generate.apply_acting_position_basics",
+            "hrms.payroll.payroll_import.salary_access.restore_employee_salary_if_locked",
         ],
         "on_update": [
             "hrms.overrides.employee_master.update_approver_role",

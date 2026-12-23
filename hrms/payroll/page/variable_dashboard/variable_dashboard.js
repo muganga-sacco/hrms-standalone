@@ -62,7 +62,16 @@ hrms.VariableDashboard = class VariableDashboard {
 		this.wrapper.find(".btn-upload").on("click", () => this.upload());
 		this.wrapper.find(".btn-export").on("click", () => this.export_excel());
 		this.wrapper.find(".btn-delete").on("click", () => this.delete_filtered());
-		this.make_filters().then(() => this.load());
+		const open = () => this.make_filters().then(() => this.load());
+		if (hrms.salary_access && hrms.salary_access.prompt_unlock) {
+			hrms.salary_access.prompt_unlock((ok) => {
+				if (ok) {
+					open();
+				}
+			});
+			return;
+		}
+		open();
 	}
 
 	make_filters() {

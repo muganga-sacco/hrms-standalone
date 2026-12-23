@@ -79,6 +79,9 @@ def download_payslip_docx(
 ):
 	"""Direct payslip download — HR only. Employees must use an approved Payslip Request."""
 	throw_if_not_hr_payroll()
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 
 	_send_payslip_docx_response(
 		employee_id_number,
@@ -100,6 +103,9 @@ def download_payroll_month_excel(
 	from hrms.payroll.payroll_import.payroll_access import throw_if_not_payroll_dashboard_viewer
 
 	throw_if_not_payroll_dashboard_viewer()
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 	if not frappe.has_permission("Imported Payroll Record", "read"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 

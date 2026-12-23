@@ -46,6 +46,9 @@ def get_variable_dashboard(
 	company: str | None = None,
 ) -> dict:
 	throw_if_not_hr_payroll()
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 	filters = _variable_filters(variable_type, payroll_month, company)
 
 	rows = frappe.get_all(
@@ -174,6 +177,9 @@ def download_variable_excel(
 	from hrms.payroll.payroll_import.payroll_month_export import build_variable_month_excel
 
 	throw_if_not_hr_payroll()
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 	month = normalize_payroll_month(payroll_month)
 	if not month:
 		frappe.throw(_("Payroll Month is required."))

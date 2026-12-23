@@ -417,6 +417,9 @@ def get_staff_payroll_dashboard(
 		frappe.throw(_("Payroll Month is required."))
 
 	throw_if_not_payroll_dashboard_viewer()
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 
 	month = normalize_payroll_month(payroll_month)
 	if not month:
@@ -586,6 +589,9 @@ def delete_payroll_for_filters(
 ):
 	"""Cancel and delete submitted Imported Payroll Records for the dashboard filters."""
 	throw_if_not_hr_payroll()
+	from hrms.payroll.payroll_import.salary_access import throw_if_salary_locked
+
+	throw_if_salary_locked()
 	if not payroll_month:
 		frappe.throw(_("Payroll Month is required."))
 	if not frappe.has_permission("Imported Payroll Record", "delete"):
