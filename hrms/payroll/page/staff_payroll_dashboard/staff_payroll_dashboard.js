@@ -20,7 +20,12 @@ frappe.pages["staff-payroll-dashboard"].on_page_load = function (wrapper) {
 	}
 
 	const dashboard = new hrms.StaffPayrollDashboard(page);
-	dashboard.show();
+	wrapper.dashboard = dashboard;
+};
+frappe.pages["staff-payroll-dashboard"].on_page_show = function (wrapper) {
+	if (wrapper.dashboard) {
+		wrapper.dashboard.show();
+	}
 };
 }
 
@@ -59,6 +64,9 @@ hrms.StaffPayrollDashboard = class StaffPayrollDashboard {
 			acting.daf ||
 			acting.md;
 		this.render_shell();
+		if (hrms.salary_access && hrms.salary_access.add_optional_set_button) {
+			hrms.salary_access.add_optional_set_button(this.wrapper.find(".filter-actions"));
+		}
 		const open = () => this.make_filters().then(() => this.load_data({ silent: true }));
 		if (hrms.salary_access && hrms.salary_access.prompt_unlock) {
 			hrms.salary_access.prompt_unlock((ok) => {

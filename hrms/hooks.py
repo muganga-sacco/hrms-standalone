@@ -15,7 +15,7 @@ source_link = "http://github.com/frappe/hrms"
 # app_include_css = "/assets/hrms/css/hrms.css"
 app_include_js = [
     "hrms.bundle.js",
-    "/assets/hrms/js/salary_access.js?v=20261223b",
+    "/assets/hrms/js/salary_access.js?v=20261224d",
 ]
 
 fixtures=[

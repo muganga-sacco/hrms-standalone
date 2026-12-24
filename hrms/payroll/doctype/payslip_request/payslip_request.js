@@ -180,6 +180,22 @@ frappe.ui.form.on("Payslip Request", {
 	refresh(frm) {
 		frm.clear_custom_buttons();
 		frm.remove_custom_button(__("Add Cachet"));
+		frappe.call({
+			method: "hrms.payroll.payroll_import.acting_approver.payroll_session_flags",
+			callback(r) {
+				const flags = r.message || {};
+				frappe.boot.hrms_acting = flags.acting || {};
+				frappe.boot.hrms_away = flags.away || {};
+				payslip_refresh_buttons(frm);
+			},
+			error() {
+				payslip_refresh_buttons(frm);
+			},
+		});
+	},
+});
+
+function payslip_refresh_buttons(frm) {
 		const is_hr = payslip_is_hr_approver();
 		const is_daf = payslip_is_daf();
 		const is_md = payslip_is_md();
@@ -189,33 +205,42 @@ frappe.ui.form.on("Payslip Request", {
 			frm.set_df_property("employee", "read_only", 1);
 		}
 
-		if (frm.doc.status === "Draft" && !frm.is_new()) {
-			frm.add_custom_button(__("Submit for Approval"), () => {
-				frappe.call({
-					method: "hrms.payroll.doctype.payslip_request.payslip_request.submit_payslip_request",
-					args: { docname: frm.doc.name },
-					freeze: true,
-					callback() {
-						frm.reload_doc();
-						frappe.show_alert({ message: __("Submitted to HR"), indicator: "green" });
-					},
-				});
-			}).addClass("btn-primary");
-		}
-
-		const after_own = (is_own) => {
+		const show_buttons = (is_own) => {
+			frm.clear_custom_buttons();
+			if (frm.doc.status === "Draft" && !frm.is_new()) {
+				frm.add_custom_button(__("Submit for Approval"), () => {
+					frappe.call({
+						method: "hrms.payroll.doctype.payslip_request.payslip_request.submit_payslip_request",
+						args: { docname: frm.doc.name },
+						freeze: true,
+						callback() {
+							frm.reload_doc();
+							frappe.show_alert({ message: __("Submitted to HR"), indicator: "green" });
+						},
+					});
+				}).addClass("btn-primary");
+			}
 			payslip_add_decision_buttons(frm, { is_hr, is_daf, is_md, is_own });
+			if (
+				(frappe.user.has_role("HR Manager") || frappe.user.has_role("HR User")) &&
+				payroll_away_flags().hr &&
+				frm.doc.status === "Pending HR"
+			) {
+				frm.dashboard.set_headline(
+					__("HR approval is with the acting HR while this login is marked away.")
+				);
+			}
 		};
-		if (!frm.doc.employee) {
-			after_own(false);
-		} else {
+
+		const own_by_owner = frm.doc.owner === frappe.session.user;
+		show_buttons(own_by_owner);
+		if (frm.doc.employee) {
 			frappe.db.get_value("Employee", frm.doc.employee, "user_id", (r) => {
 				const uid = typeof r === "string" ? r : r && r.user_id;
-				after_own(!!(uid && uid === frappe.session.user));
+				show_buttons(own_by_owner || !!(uid && uid === frappe.session.user));
 			});
 		}
-	},
-});
+}
 
 function payslip_add_decision_buttons(frm, roles) {
 		const { is_hr, is_daf, is_md, is_own } = roles;

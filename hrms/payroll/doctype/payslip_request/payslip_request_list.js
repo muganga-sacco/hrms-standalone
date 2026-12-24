@@ -19,6 +19,25 @@ frappe.listview_settings["Payslip Request"] = {
 		const prev = frappe.get_prev_route ? frappe.get_prev_route() : [];
 		const from_my_payslips =
 			prev && prev[0] === "Workspaces" && (prev[1] || "") === "My Payslips";
+		frappe.call({
+			method: "hrms.payroll.payroll_import.acting_approver.payroll_session_flags",
+			callback(r) {
+				const flags = r.message || {};
+				frappe.boot.hrms_acting = flags.acting || {};
+				frappe.boot.hrms_away = flags.away || {};
+				payslip_list_buttons(listview);
+			},
+			error() {
+				payslip_list_buttons(listview);
+			},
+		});
+	},
+};
+
+function payslip_list_buttons(listview) {
+		const prev = frappe.get_prev_route ? frappe.get_prev_route() : [];
+		const from_my_payslips =
+			prev && prev[0] === "Workspaces" && (prev[1] || "") === "My Payslips";
 		const acting = frappe.boot.hrms_acting || {};
 		const away = frappe.boot.hrms_away || {};
 		const can_office = (has_role, is_away, is_acting) => {
@@ -88,5 +107,4 @@ frappe.listview_settings["Payslip Request"] = {
 				});
 			});
 		}
-	},
-};
+}

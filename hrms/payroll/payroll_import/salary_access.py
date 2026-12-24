@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # License: GNU General Public License v3. See license.txt
 
-"""Each payroll user sets a salary password. Salary screens stay closed until it is entered."""
+"""HR must set a salary password. DAF and MD may set one. Salary screens ask again after leaving."""
 
 from __future__ import annotations
 
@@ -46,6 +46,18 @@ def salary_lock_applies(user: str | None = None) -> bool:
 	return bool(flags.get("hr") or flags.get("daf") or flags.get("md"))
 
 
+def salary_password_required(user: str | None = None) -> bool:
+	"""HR, and a person acting for HR, must set and use the salary password."""
+	user = user or frappe.session.user
+	if not user or user == "Guest":
+		return False
+	if {"HR Manager", "HR User"} & set(frappe.get_roles(user)):
+		return True
+	from hrms.payroll.payroll_import.acting_approver import session_acting_flags
+
+	return bool(session_acting_flags(user).get("hr"))
+
+
 def password_is_set(user: str | None = None) -> bool:
 	user = user or frappe.session.user
 	try:
@@ -58,15 +70,17 @@ def is_unlocked(user: str | None = None) -> bool:
 	user = user or frappe.session.user
 	if not salary_lock_applies(user):
 		return True
+	if not password_is_set(user):
+		return not salary_password_required(user)
 	return bool(frappe.cache().get_value(_cache_key(user)))
 
 
 def throw_if_salary_locked() -> None:
 	if not salary_lock_applies():
 		return
-	if not password_is_set():
+	if salary_password_required() and not password_is_set():
 		frappe.throw(_("Set your salary access password before opening salary data."))
-	if not is_unlocked():
+	if password_is_set() and not is_unlocked():
 		frappe.throw(_("Enter your salary access password to open this data."), frappe.PermissionError)
 
 
@@ -112,6 +126,7 @@ def salary_access_status() -> dict:
 	applies = salary_lock_applies()
 	return {
 		"applies": applies,
+		"required": salary_password_required() if applies else False,
 		"password_set": password_is_set() if applies else False,
 		"unlocked": is_unlocked(),
 	}
@@ -138,10 +153,18 @@ def unlock_salary_access(password: str) -> dict:
 	if not salary_lock_applies(user):
 		return {"unlocked": True}
 	if not password_is_set(user):
-		frappe.throw(_("Set your salary access password first."))
+		if salary_password_required(user):
+			frappe.throw(_("Set your salary access password first."))
+		return {"unlocked": True}
 	_check_password(user, password)
 	_mark_unlocked(user)
 	return {"unlocked": True}
+
+
+@frappe.whitelist()
+def lock_salary_access() -> dict:
+	frappe.cache().delete_value(_cache_key(frappe.session.user))
+	return {"unlocked": False}
 
 
 @frappe.whitelist()

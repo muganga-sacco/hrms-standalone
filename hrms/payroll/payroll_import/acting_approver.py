@@ -12,6 +12,14 @@ import frappe
 from frappe.utils import getdate
 
 
+@frappe.whitelist()
+def payroll_session_flags() -> dict:
+	return {
+		"acting": session_acting_flags(),
+		"away": principal_away_flags(),
+	}
+
+
 def session_acting_flags(user: str | None = None) -> dict:
 	user = user or frappe.session.user
 	return {

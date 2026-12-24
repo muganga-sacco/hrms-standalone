@@ -9,7 +9,13 @@ frappe.pages["variable-dashboard"].on_page_load = function (wrapper) {
 		title: __("Variable Dashboard"),
 		single_column: true,
 	});
-	new hrms.VariableDashboard(page).show();
+	const dashboard = new hrms.VariableDashboard(page);
+	wrapper.dashboard = dashboard;
+};
+frappe.pages["variable-dashboard"].on_page_show = function (wrapper) {
+	if (wrapper.dashboard) {
+		wrapper.dashboard.show();
+	}
 };
 
 hrms.VariableDashboard = class VariableDashboard {
@@ -62,6 +68,9 @@ hrms.VariableDashboard = class VariableDashboard {
 		this.wrapper.find(".btn-upload").on("click", () => this.upload());
 		this.wrapper.find(".btn-export").on("click", () => this.export_excel());
 		this.wrapper.find(".btn-delete").on("click", () => this.delete_filtered());
+		if (hrms.salary_access && hrms.salary_access.add_optional_set_button) {
+			hrms.salary_access.add_optional_set_button(this.wrapper.find(".filter-actions"));
+		}
 		const open = () => this.make_filters().then(() => this.load());
 		if (hrms.salary_access && hrms.salary_access.prompt_unlock) {
 			hrms.salary_access.prompt_unlock((ok) => {
