@@ -266,10 +266,51 @@ def previous_working_payment_date(year: int, month: int, holidays: set[date] | N
 	return candidate
 
 
+def _holiday_list_covers(holiday_list: str | None, pay_on: date) -> bool:
+	if not holiday_list or not frappe.db.exists("Holiday List", holiday_list):
+		return False
+	dates = frappe.db.get_value("Holiday List", holiday_list, ["from_date", "to_date"], as_dict=True)
+	if not dates or not dates.from_date or not dates.to_date:
+		return False
+	return getdate(dates.from_date) <= pay_on <= getdate(dates.to_date)
+
+
+def _holiday_list_for_payday(company: str | None, pay_on: date) -> str | None:
+	"""Company default if it covers the payday, otherwise the Holiday List staff are on."""
+	if company and frappe.db.exists("DocType", "Company"):
+		company_list = frappe.db.get_value("Company", company, "default_holiday_list")
+		if _holiday_list_covers(company_list, pay_on):
+			return company_list
+	if not frappe.db.exists("DocType", "Holiday List"):
+		return None
+	covering = frappe.get_all(
+		"Holiday List",
+		filters={"from_date": ["<=", pay_on], "to_date": [">=", pay_on]},
+		pluck="name",
+	)
+	if not covering:
+		return None
+	if len(covering) == 1:
+		return covering[0]
+	if frappe.db.exists("DocType", "Employee") and frappe.db.has_column("Employee", "holiday_list"):
+		rows = frappe.db.sql(
+			"""
+			select holiday_list, count(*) as n
+			from `tabEmployee`
+			where holiday_list in %(lists)s
+			group by holiday_list
+			order by n desc
+			limit 1
+			""",
+			{"lists": covering},
+		)
+		if rows and rows[0][0]:
+			return rows[0][0]
+	return covering[0]
+
+
 def _company_holiday_dates(company: str | None, pay_on: date) -> set[date]:
-	if not company or not frappe.db.exists("DocType", "Company"):
-		return set()
-	holiday_list = frappe.db.get_value("Company", company, "default_holiday_list")
+	holiday_list = _holiday_list_for_payday(company, pay_on)
 	if not holiday_list:
 		return set()
 	start = pay_on - timedelta(days=21)

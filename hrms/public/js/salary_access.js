@@ -164,7 +164,7 @@ hrms.salary_access.show_settings_control = function (frm) {
 			}
 			const note = status.required
 				? __("HR must set this password and enter it again after leaving salary data.")
-				: __("Optional for DAF and MD. If you set it, salary data asks for it again after you leave the page.");
+				: __("Optional for DAF and MD. If you do not set it, salary data stays open. If you set it, salary data asks for it again after you leave the page.");
 			const $box = $(`
 				<div class="salary-password-box" style="margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 8px;">
 					<div style="font-weight: 600; margin-bottom: 4px;">${__("Salary access password")}</div>

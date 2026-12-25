@@ -47,15 +47,21 @@ def salary_lock_applies(user: str | None = None) -> bool:
 
 
 def salary_password_required(user: str | None = None) -> bool:
-	"""HR, and a person acting for HR, must set and use the salary password."""
+	"""HR must set the salary password. DAF and MD may set one, even if they also have an HR role."""
 	user = user or frappe.session.user
 	if not user or user == "Guest":
 		return False
-	if {"HR Manager", "HR User"} & set(frappe.get_roles(user)):
-		return True
+	roles = set(frappe.get_roles(user))
+	if {"DAF", "MD"} & roles:
+		return False
 	from hrms.payroll.payroll_import.acting_approver import session_acting_flags
 
-	return bool(session_acting_flags(user).get("hr"))
+	flags = session_acting_flags(user)
+	if flags.get("daf") or flags.get("md"):
+		return False
+	if {"HR Manager", "HR User"} & roles:
+		return True
+	return bool(flags.get("hr"))
 
 
 def password_is_set(user: str | None = None) -> bool:

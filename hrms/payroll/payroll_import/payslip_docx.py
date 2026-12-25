@@ -8,8 +8,6 @@ import io
 import os
 import re
 from copy import deepcopy
-from datetime import date
-
 import frappe
 from frappe import _
 from frappe.utils import getdate
@@ -1757,7 +1755,7 @@ def _record_to_table_row(record: dict, include_ict: bool = False) -> list[str]:
 	if payment_date:
 		payment_date = getdate(payment_date).strftime("%d-%m-%Y")
 	elif record.get("payroll_month"):
-		payment_date = _default_payment_date(record.get("payroll_month"))
+		payment_date = _default_payment_date(record.get("payroll_month"), record.get("company"))
 	else:
 		payment_date = "-"
 
@@ -1811,19 +1809,10 @@ def _txt(val) -> str:
 	return text if text else "-"
 
 
-def _default_payment_date(payroll_month) -> str:
-	d = getdate(payroll_month)
-	# Typical pay date: 25th of same month
-	pay_day = date(d.year, d.month, min(25, _days_in_month(d.year, d.month)))
-	return pay_day.strftime("%d-%m-%Y")
+def _default_payment_date(payroll_month, company=None) -> str:
+	from hrms.payroll.payroll_import.payroll_sheet_layout import payroll_month_footer_date
 
-
-def _days_in_month(year: int, month: int) -> int:
-	if month == 12:
-		next_month = date(year + 1, 1, 1)
-	else:
-		next_month = date(year, month + 1, 1)
-	return (next_month - date(year, month, 1)).days
+	return payroll_month_footer_date(payroll_month, company).strftime("%d-%m-%Y")
 
 
 def _sheet_int(val) -> int:
